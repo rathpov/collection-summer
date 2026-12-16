@@ -55,8 +55,62 @@
             ? '$' . number_format($dbOrdersTotalRevenue + 52480, 0)
             : '$52,480';
 
+<<<<<<< HEAD
         $recentDbOrders = $ordersCollection->take(4);
         $topProducts = $productsCollection->take(4);
+=======
+        $recentDbOrders = (\Illuminate\Support\Facades\Schema::hasTable('orders') && class_exists(\App\Models\Order::class))
+            ? \App\Models\Order::orderByDesc('id')->take(4)->get()
+            : collect();
+
+        $topProducts = is_countable($products) && count($products) > 0
+            ? collect($products)->take(4)
+            : collect();
+
+        // Shop Categories (ដូចគ្នាទៅនឹងទំព័រ Shop)
+        $shopCategoryDefs = [
+            ['key' => 'dress',       'label' => 'Dresses',     'bar_class' => 'bg-pink-500'],
+            ['key' => 'tops',        'label' => 'Tops',        'bar_class' => 'bg-fuchsia-500'],
+            ['key' => 'shoes',       'label' => 'Shoes',       'bar_class' => 'bg-amber-400'],
+            ['key' => 'bags',        'label' => 'Bags',        'bar_class' => 'bg-orange-500'],
+            ['key' => 'watches',     'label' => 'Watches',     'bar_class' => 'bg-violet-600'],
+            ['key' => 'jewellery',   'label' => 'Jewellery',   'bar_class' => 'bg-emerald-500'],
+            ['key' => 'accessories', 'label' => 'Accessories', 'bar_class' => 'bg-sky-500'],
+        ];
+
+        $categoryCounts = array_fill_keys(array_column($shopCategoryDefs, 'key'), 0);
+
+        foreach (collect($products) as $p) {
+            $rawCat = strtolower(trim((string) (is_array($p) ? ($p['category'] ?? '') : ($p->category ?? ''))));
+            $mappedKey = match (true) {
+                str_contains($rawCat, 'dress') => 'dress',
+                str_contains($rawCat, 'top'), str_contains($rawCat, 'shirt'), str_contains($rawCat, 'blouse') => 'tops',
+                str_contains($rawCat, 'shoe'), str_contains($rawCat, 'heel'), str_contains($rawCat, 'sneaker'), str_contains($rawCat, 'boot') => 'shoes',
+                str_contains($rawCat, 'bag'), str_contains($rawCat, 'handbag'), str_contains($rawCat, 'tote') => 'bags',
+                str_contains($rawCat, 'watch') => 'watches',
+                str_contains($rawCat, 'jewel'), str_contains($rawCat, 'ring'), str_contains($rawCat, 'necklace') => 'jewellery',
+                str_contains($rawCat, 'access'), str_contains($rawCat, 'sunglass'), str_contains($rawCat, 'hat') => 'accessories',
+                default => 'dress',
+            };
+            $categoryCounts[$mappedKey] = ($categoryCounts[$mappedKey] ?? 0) + 1;
+        }
+
+        $totalCategorized = array_sum($categoryCounts);
+        $topShopCategories = [];
+        $fallbackPct = (int) round(100 / count($shopCategoryDefs));
+
+        foreach ($shopCategoryDefs as $def) {
+            $cnt = $categoryCounts[$def['key']] ?? 0;
+            $pct = $totalCategorized > 0 ? (int) round(($cnt / $totalCategorized) * 100) : $fallbackPct;
+            $topShopCategories[] = [
+                'key'       => $def['key'],
+                'label'     => $def['label'],
+                'count'     => $cnt,
+                'percent'   => min(100, max(0, $pct)),
+                'bar_class' => $def['bar_class'],
+            ];
+        }
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
     @endphp
 
     <!-- Mobile Sidebar Backdrop -->
@@ -355,77 +409,30 @@
                     </div>
                 </div>
 
-                <!-- Category Share -->
+                <!-- Category Share (Synced with Shop Categories) -->
                 <div class="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-100 shadow-card flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-5">
+                    <div class="flex items-center justify-between mb-4">
                         <div>
                             <h3 class="text-base font-extrabold text-slate-900">Top Categories</h3>
-                            <p class="text-xs text-slate-400">Share of total store volume</p>
+                            <p class="text-xs text-slate-400">Shop categories volume share</p>
                         </div>
-                        <a href="{{ \Illuminate\Support\Facades\Route::has('admin.products') ? route('admin.products') : url('/admin/products') }}" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">
-                            View All
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('shop') ? route('shop') : url('/shop') }}" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                            View Shop
                         </a>
                     </div>
 
-                    <div class="space-y-4 text-xs font-semibold">
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700">Fashion </span>
-                                <span class="font-bold text-slate-900">35%</span>
+                    <div class="space-y-3 text-xs font-semibold">
+                        @foreach($topShopCategories as $catItem)
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-slate-700">{{ $catItem['label'] }}</span>
+                                    <span class="font-bold text-slate-900">{{ $catItem['percent'] }}%</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full {{ $catItem['bar_class'] }}" style="width: {{ $catItem['percent'] }}%"></div>
+                                </div>
                             </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[35%] rounded-full bg-indigo-600"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700">Summer Dress</span>
-                                <span class="font-bold text-slate-900">22%</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[22%] rounded-full bg-amber-400"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700"> Shoes</span>
-                                <span class="font-bold text-slate-900">18%</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[18%] rounded-full bg-emerald-500"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700">T-shirts</span>
-                                <span class="font-bold text-slate-900">18%</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[18%] rounded-full bg-emerald-500"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700"> Hats</span>
-                                <span class="font-bold text-slate-900">15%</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[15%] rounded-full bg-sky-500"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between mb-1.5">
-                                <span class="text-slate-700">Accessories</span>
-                                <span class="font-bold text-slate-900">10%</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full w-[10%] rounded-full bg-rose-500"></div>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
             </section>

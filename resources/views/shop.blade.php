@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Collection Trend - Shop & Discover Products You'll Love</title>
+    <title>Collection Trend - Women's Collection</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,800;1,900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tesseract.js (OCR for reading receipt image amount) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -41,7 +43,7 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* ចលនាវិលជុំវិញរូបភាពធំ */
+        /* Orbit animation around hero image */
         .orbit-card {
             --orbit-radius: 125px;
             animation: orbitAround 18s linear infinite;
@@ -75,6 +77,7 @@
             || session()->has('user_email')
             || session()->has('user_name');
         $currentUserName = auth()->user()->name ?? session('user_name') ?? null;
+        $acledaQrImage = asset('images/acleda-khqr.png');
     @endphp
 
     <!-- 1. Top Navbar -->
@@ -85,38 +88,31 @@
                     <button id="mobileMenuBtn" type="button" class="lg:hidden text-gray-700 hover:text-brand-blue p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 transition" aria-label="Toggle navigation menu">
                         <i class="fa-solid fa-bars text-lg sm:text-xl"></i>
                     </button>
-                    
+
                     <nav class="hidden lg:flex items-center space-x-6 text-sm font-semibold text-gray-700">
                         <a href="{{ route('home') }}" class="hover:text-brand-blue transition flex items-center gap-1 group">Home</a>
-                        
                         <a href="{{ route('summer.drop') }}" class="hover:text-brand-blue transition flex items-center gap-1 group">
                             <span>Summer Drop</span>
-                            
                         </a>
                         <a href="{{ route('shop') }}" class="text-brand-blue font-bold transition">
                             <span>Shop</span>
-                            
                         </a>
                         <a href="{{ route('collections') }}" class="hover:text-brand-blue transition flex items-center gap-1 group">
                             <span>Collections</span>
-                            
                         </a>
                         <a href="{{ route('contact') }}" class="hover:text-brand-blue transition flex items-center gap-1 group">
                             <span>Contact</span>
-                            
                         </a>
                         <a href="{{ route('about') }}" class="hover:text-brand-blue transition flex items-center gap-1 group">
                             <span>About</span>
-                            
                         </a>
                     </nav>
                 </div>
 
-
                 <div class="flex-1 flex justify-center lg:flex-none min-w-0">
                     <a href="{{ route('home') }}" class="text-base sm:text-2xl lg:text-3xl font-serif italic font-extrabold tracking-tight text-gray-900 group flex items-center gap-1 truncate">
                         <span class="text-brand-blue group-hover:text-brand-sky transition truncate">Collection</span>
-                        <span class="hidden sm:inline-block text-gray-800 font-sans font-black tracking-widest text-xs uppercase bg-yellow-300 px-1.5 py-0.5 rounded shadow-sm">TREND</span>
+                        <span class="hidden sm:inline-block text-gray-800 font-sans font-black tracking-widest text-xs uppercase bg-yellow-300 px-1.5 py-0.5 rounded shadow-sm">WOMEN</span>
                     </a>
                 </div>
 
@@ -162,13 +158,12 @@
             <a href="{{ route('collections') }}#collections" class="block py-2 text-base font-semibold text-gray-800 hover:text-brand-blue border-b border-gray-100">Collections</a>
             <a href="{{ route('contact') }}" class="block py-2 text-base font-semibold text-gray-800 hover:text-brand-blue border-b border-gray-100">Contact</a>
             <a href="{{ route('about') }}" class="block py-2 text-base font-semibold text-gray-800 hover:text-brand-blue border-b border-gray-100">About</a>
-            
         </div>
 
         <div id="searchBar" class="hidden border-t border-gray-100 bg-sky-50 px-4 py-3 transition-all">
             <div class="max-w-3xl mx-auto flex items-center gap-2 bg-white rounded-full px-4 py-2 shadow-inner border border-gray-200">
                 <i class="fa-solid fa-magnifying-glass text-gray-400 mr-1"></i>
-                <input id="shopSearchInput" type="text" placeholder="Search summer dresses, shoes, accessories..." class="w-full text-sm outline-none bg-transparent text-gray-800 placeholder-gray-400">
+                <input id="shopSearchInput" type="text" placeholder="Search women's dresses, tops, heels, handbags, jewellery..." class="w-full text-sm outline-none bg-transparent text-gray-800 placeholder-gray-400">
                 <button id="clearSearchBtn" type="button" class="hidden text-xs text-gray-400 hover:text-gray-700 px-2" title="Clear search">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -179,14 +174,15 @@
 
     <!-- 2. Hero Banner Section -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div class="relative rounded-3xl bg-gradient-to-br from-orange-500/10 via-orange-500/5 to-white p-6 sm:p-12 overflow-hidden border border-orange-100 shadow-sm">
+        <div class="relative rounded-3xl bg-gradient-to-br from-pink-500/10 via-orange-500/5 to-white p-6 sm:p-12 overflow-hidden border border-pink-100 shadow-sm">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-7 space-y-6 z-10">
-                    <h1 class="text-4xl sm:text-6xl font-black text-gray-900 tracking-tight leading-[1.1]">Discover Products <br>You’ll Love</h1>
-                    <p class="text-gray-600 text-base max-w-lg font-medium">Shop the latest trending products curated for modern lifestyles with premium quality.</p>
+                    <span class="inline-block bg-pink-100 text-pink-700 text-xs font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full">Women's Exclusive Collection</span>
+                    <h1 class="text-4xl sm:text-6xl font-black text-gray-900 tracking-tight leading-[1.1]">Elegance & Style <br>Made For Women</h1>
+                    <p class="text-gray-600 text-base max-w-lg font-medium">Explore curated women's dresses, tops, heels, handbags, watches, and fine jewellery designed for every occasion.</p>
                     <div class="flex flex-wrap items-center gap-4 pt-2">
-                        <a href="#all-products" class="bg-brand-dark text-white font-bold text-sm px-8 py-4 rounded-full hover:bg-orange-600 transition shadow-lg flex items-center gap-2">
-                            <span>Shop Now</span>
+                        <a href="#all-products" class="bg-brand-dark text-white font-bold text-sm px-8 py-4 rounded-full hover:bg-pink-600 transition shadow-lg flex items-center gap-2">
+                            <span>Shop Women</span>
                         </a>
                         <a href="#new-arrivals" class="bg-white border border-gray-300 text-gray-800 font-bold text-sm px-8 py-4 rounded-full hover:bg-gray-50 transition shadow-sm">New Arrivals</a>
                     </div>
@@ -194,27 +190,27 @@
 
                 <div class="lg:col-span-5 relative flex justify-center items-center">
                     <div class="orbit-wrapper relative w-full max-w-sm h-[400px] flex items-center justify-center">
-                        <div class="absolute w-72 h-72 bg-orange-400/20 rounded-full blur-3xl"></div>
-                        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80" alt="Model" class="w-full h-full object-cover rounded-3xl shadow-2xl">
-                        
+                        <div class="absolute w-72 h-72 bg-pink-400/20 rounded-full blur-3xl"></div>
+                        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80" alt="Women Fashion Model" class="w-full h-full object-cover rounded-3xl shadow-2xl">
+
                         <div style="--start-angle: -135deg;" class="orbit-card absolute z-20 bg-white p-3 rounded-2xl shadow-xl border border-gray-100 flex items-center gap-3 w-max">
-                            <img src="https://i.pinimg.com/736x/b3/42/a9/b342a9d2c39db0faea93598cc2a0d33d.jpg" class="w-12 h-12 object-cover rounded-xl bg-gray-50" alt="">
-                            <div><p class="text-xs font-bold text-gray-900">Running Shoes</p><p class="text-xs font-black text-orange-500">$129.99</p></div>
+                            <img src="https://i.pinimg.com/736x/87/4d/4a/874d4aa78601ae9c357ec4d1fef111f3.jpg" class="w-12 h-12 object-contain rounded-xl bg-gray-50" alt="">
+                            <div><p class="text-xs font-bold text-gray-900">Summer Dress</p><p class="text-xs font-black text-pink-600">$89.99</p></div>
                         </div>
 
                         <div style="--start-angle: -35deg;" class="orbit-card absolute z-20 bg-white p-3 rounded-2xl shadow-xl border border-gray-100 flex items-center gap-3 w-max">
-                            <img src="https://i.pinimg.com/736x/87/4d/4a/874d4aa78601ae9c357ec4d1fef111f3.jpg" class="w-12 h-12 object-cover rounded-xl bg-gray-50" alt="">
-                            <div><p class="text-xs font-bold text-gray-900">dress summer</p><p class="text-xs font-black text-orange-500">$199.99</p></div>
+                            <img src="https://i.pinimg.com/736x/b3/42/a9/b342a9d2c39db0faea93598cc2a0d33d.jpg" class="w-12 h-12 object-contain rounded-xl bg-gray-50" alt="">
+                            <div><p class="text-xs font-bold text-gray-900">Women Heels</p><p class="text-xs font-black text-pink-600">$119.99</p></div>
                         </div>
 
                         <div style="--start-angle: 145deg;" class="orbit-card absolute z-20 bg-white p-3 rounded-2xl shadow-xl border border-gray-100 flex items-center gap-3 w-max">
-                            <img src="https://i.pinimg.com/736x/86/6b/f3/866bf30a165cc48791b9dc75e8af3e15.jpg" class="w-12 h-12 object-cover rounded-xl bg-gray-50" alt="">
-                            <div><p class="text-xs font-bold text-gray-900">Sunglasses</p><p class="text-xs font-black text-orange-500">$99.99</p></div>
+                            <img src="https://i.pinimg.com/736x/86/6b/f3/866bf30a165cc48791b9dc75e8af3e15.jpg" class="w-12 h-12 object-contain rounded-xl bg-gray-50" alt="">
+                            <div><p class="text-xs font-bold text-gray-900">Sunglasses</p><p class="text-xs font-black text-pink-600">$79.99</p></div>
                         </div>
 
                         <div style="--start-angle: 45deg;" class="orbit-card absolute z-20 bg-white p-3 rounded-2xl shadow-xl border border-gray-100 flex items-center gap-3 w-max">
-                            <img src="https://i.pinimg.com/736x/44/bc/58/44bc5819f0bff3ca431ef2a8665ae7ef.jpg" class="w-12 h-12 object-cover rounded-xl bg-gray-50" alt="">
-                            <div><p class="text-xs font-bold text-gray-900">Hats</p><p class="text-xs font-black text-orange-500">$24.99</p></div>
+                            <img src="https://i.pinimg.com/736x/44/bc/58/44bc5819f0bff3ca431ef2a8665ae7ef.jpg" class="w-12 h-12 object-contain rounded-xl bg-gray-50" alt="">
+                            <div><p class="text-xs font-bold text-gray-900">Luxury Bag</p><p class="text-xs font-black text-pink-600">$149.99</p></div>
                         </div>
                     </div>
                 </div>
@@ -227,80 +223,86 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
                 <div class="flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-truck-fast"></i></div>
+                    <div class="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-truck-fast"></i></div>
                     <div><h4 class="font-bold text-sm text-gray-900">Free Shipping</h4><p class="text-xs text-gray-500">On orders over $50</p></div>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
                     <div><h4 class="font-bold text-sm text-gray-900">Secure Payments</h4><p class="text-xs text-gray-500">100% secure checkout</p></div>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-rotate-left"></i></div>
+                    <div class="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-rotate-left"></i></div>
                     <div><h4 class="font-bold text-sm text-gray-900">Easy Returns</h4><p class="text-xs text-gray-500">30-day return policy</p></div>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-headset"></i></div>
+                    <div class="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-headset"></i></div>
                     <div><h4 class="font-bold text-sm text-gray-900">24/7 Support</h4><p class="text-xs text-gray-500">Always here to help</p></div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 5. New Arrivals -->
+    <!-- 5. New Arrivals (Women) -->
     @php
         $serverNewArrivals = !empty($newArrivals) ? $newArrivals : (!empty($apiProducts) ? $apiProducts : []);
     @endphp
     <section id="new-arrivals" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h2 class="text-2xl font-black text-gray-900">New Arrivals</h2>
+                <h2 class="text-2xl font-black text-gray-900">Women's New Arrivals</h2>
             </div>
         </div>
 
         <div class="relative w-full">
-            <button id="prevArrival" type="button" class="flex absolute left-2 sm:left-3 top-32 sm:top-40 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-gray-900 items-center justify-center shadow-lg border border-gray-200 z-30 transition" aria-label="Previous arrival">
+            <button id="prevArrival" type="button" class="flex absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-gray-900 items-center justify-center shadow-lg border border-gray-200 z-30 transition" aria-label="Previous arrival">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
             </button>
 
-            <div id="arrivalSlider" class="flex gap-3 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4">
+            <div id="arrivalSlider" class="flex items-stretch gap-4 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4">
                 <div class="w-full bg-white rounded-3xl p-6 text-center text-xs text-gray-600 shadow-sm">
-                    Loading new arrivals...
+                    Loading women's new arrivals...
                 </div>
             </div>
 
-            <button id="nextArrival" type="button" class="flex absolute right-2 sm:right-3 top-32 sm:top-40 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-gray-900 items-center justify-center shadow-lg border border-gray-200 z-30 transition" aria-label="Next arrival">
+            <button id="nextArrival" type="button" class="flex absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-gray-900 items-center justify-center shadow-lg border border-gray-200 z-30 transition" aria-label="Next arrival">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
             </button>
         </div>
     </section>
 
-    <!-- 7. All Products Grid Section -->
+    <!-- 7. Women's Collection Grid Section -->
     @php
         $serverAllProducts = !empty($allProducts) ? $allProducts : [];
     @endphp
     <section id="all-products" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             <div>
+<<<<<<< HEAD
                 <h2 class="text-2xl font-black text-gray-900">All Products</h2>
                 
+=======
+                <h2 class="text-2xl font-black text-gray-900">Women's Collection</h2>
+                <p id="activeFilterSummary" class="text-xs text-gray-700 font-medium mt-1"></p>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div id="allProductsFilter" class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-filter="all" class="filter-btn bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">All</button>
-                    <button type="button" data-filter="fashion" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Fashion</button>
-                    <button type="button" data-filter="dress" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Dress</button>
-                    <button type="button" data-filter="hats" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Hats</button>
-                    <button type="button" data-filter="t-shirts" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">T-shirts</button>
-                    <button type="button" data-filter="shoes" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Shoes</button>
-                    <button type="button" data-filter="accessories" class="filter-btn bg-white text-gray-800 hover:bg-orange-500 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Accessories</button>
+                    <button type="button" data-filter="all" class="filter-btn bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">All Women</button>
+                    <button type="button" data-filter="dress" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Dresses</button>
+                    <button type="button" data-filter="tops" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Tops</button>
+                    <button type="button" data-filter="shoes" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Shoes & Heels</button>
+                    <button type="button" data-filter="bags" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Bags</button>
+                    <button type="button" data-filter="watches" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Watches</button>
+                    <button type="button" data-filter="jewellery" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Jewellery</button>
+                    <button type="button" data-filter="accessories" class="filter-btn bg-white text-gray-800 hover:bg-pink-600 hover:text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm">Accessories</button>
                 </div>
             </div>
         </div>
 
-        <div id="allProductsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div id="allProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 items-stretch gap-4 sm:gap-6">
             <div class="col-span-full bg-white rounded-3xl p-8 text-center text-sm text-gray-600 shadow-sm">
-                Loading all products...
+                Loading women's collection...
             </div>
         </div>
     </section>
@@ -308,10 +310,10 @@
     <!-- 8. Promotional Banners Section -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-7 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 rounded-3xl p-8 sm:p-10 text-white relative overflow-hidden flex flex-col sm:flex-row items-center justify-between shadow-lg">
+            <div class="lg:col-span-7 bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 rounded-3xl p-8 sm:p-10 text-white relative overflow-hidden flex flex-col sm:flex-row items-center justify-between shadow-lg">
                 <div class="space-y-4 z-10 max-w-sm mb-6 sm:mb-0">
-                    <h3 class="text-3xl sm:text-4xl font-black tracking-tight">Up To 70% Off</h3>
-                    <p class="text-xs text-orange-100 font-medium">Made with the finest materials and latest styles.</p>
+                    <h3 class="text-3xl sm:text-4xl font-black tracking-tight">Women Sale Up To 70%</h3>
+                    <p class="text-xs text-pink-100 font-medium">Chic dresses, designer handbags & statement jewellery.</p>
                     <div class="flex items-center gap-2 pt-2">
                         <div class="bg-white/20 backdrop-blur-md px-3 py-2 rounded-xl text-center"><span class="block font-black text-lg">02</span><span class="text-[9px] uppercase tracking-wider">Days</span></div>
                         <span class="font-black">:</span>
@@ -326,17 +328,17 @@
                     </div>
                 </div>
                 <div class="relative z-10">
-                    <img src="https://i.pinimg.com/736x/d3/21/49/d32149c14dc443097278bc2ed1839017.jpg" alt="Flash Sale Shoe" class="w-64 sm:w-72 object-contain transform -rotate-12 drop-shadow-2xl">
+                    <img src="https://i.pinimg.com/736x/87/4d/4a/874d4aa78601ae9c357ec4d1fef111f3.jpg" alt="Women Flash Sale" class="w-56 sm:w-64 rounded-2xl object-contain shadow-2xl">
                 </div>
             </div>
 
             <div class="lg:col-span-5 bg-brand-dark rounded-3xl p-8 sm:p-10 text-white relative overflow-hidden flex flex-col justify-between shadow-lg">
                 <div class="space-y-3 z-10">
-                    <span class="text-xs font-bold text-orange-400 uppercase tracking-widest">New Collection</span>
+                    <span class="text-xs font-bold text-pink-400 uppercase tracking-widest">Women's Edit</span>
                     <h3 class="text-3xl font-black tracking-tight">Summer 2026</h3>
                 </div>
                 <div class="relative z-10 mt-6">
-                    <a href="#all-products" class="inline-block bg-white text-gray-900 font-extrabold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-orange-500 hover:text-white transition shadow">Shop Collection</a>
+                    <a href="#all-products" class="inline-block bg-white text-gray-900 font-extrabold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-pink-600 hover:text-white transition shadow">Shop Women's Edit</a>
                 </div>
                 <div class="absolute inset-y-0 right-0 w-1/2 opacity-70">
                     <img src="https://i.pinimg.com/736x/cc/84/5a/cc845a302da3295b3951127c8f02a88d.jpg" class="w-full h-full object-cover" alt="">
@@ -351,10 +353,10 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-gray-800">
                 <div class="space-y-3">
                     <div class="text-2xl font-black">CollectionTrend</div>
-                    <p class="text-xs text-gray-400">Latest Fashion & Lifestyle for your modern vibe.</p>
+                    <p class="text-xs text-gray-400">Exclusive Women's Fashion, Handbags, Shoes & Jewellery.</p>
                 </div>
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider mb-4 text-orange-400">Quick Links</h4>
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-4 text-pink-400">Quick Links</h4>
                     <ul class="space-y-2 text-xs text-gray-400">
                         <li><a href="{{ route('home') }}" class="hover:text-white transition">Home</a></li>
                         <li><a href="{{ route('shop') }}" class="hover:text-white transition">Shop</a></li>
@@ -363,25 +365,25 @@
                     </ul>
                 </div>
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider mb-4 text-orange-400">Categories</h4>
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-4 text-pink-400">Women Categories</h4>
                     <ul class="space-y-2 text-xs text-gray-400">
-                        <li><a href="#all-products" class="hover:text-white transition">Fashion</a></li>
-                        <li><a href="#all-products" class="hover:text-white transition">Dress</a></li>
-                        <li><a href="#all-products" class="hover:text-white transition">Shoes</a></li>
-                        <li><a href="#all-products" class="hover:text-white transition">Accessories</a></li>
+                        <li><a href="#all-products" class="hover:text-white transition">Dresses & Tops</a></li>
+                        <li><a href="#all-products" class="hover:text-white transition">Shoes & Heels</a></li>
+                        <li><a href="#all-products" class="hover:text-white transition">Handbags & Watches</a></li>
+                        <li><a href="#all-products" class="hover:text-white transition">Jewellery & Accessories</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider mb-3 text-orange-400">Newsletter</h4>
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-3 text-pink-400">Newsletter</h4>
                     <p class="text-xs text-gray-400 mb-3">Get the latest updates, offers and style tips.</p>
                     <form id="newsletterForm" class="flex items-center bg-gray-900 rounded-full border border-gray-800 p-1">
                         <input id="newsletterEmail" type="email" placeholder="Your email address" class="w-full bg-transparent text-xs text-white px-3 outline-none">
-                        <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-full text-xs font-bold transition">→</button>
+                        <button type="submit" class="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-full text-xs font-bold transition">→</button>
                     </form>
                 </div>
             </div>
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500">
-                <p>© 2026 CollectionTrend. All rights reserved.</p>
+                <p>© 2026 CollectionTrend Women. All rights reserved.</p>
                 <div class="flex space-x-6 mt-4 sm:mt-0">
                     <a href="#" class="hover:underline">Privacy Policy</a>
                     <a href="#" class="hover:underline">Terms & Conditions</a>
@@ -539,8 +541,10 @@
     <script>
         const IS_LOGGED_IN = @json($isAuthenticatedUser);
         const LOGIN_URL = "{{ route('login') }}";
+        const SHOP_URL = "{{ route('shop') }}";
         const CHECKOUT_API_URL = "{{ route('checkout.store') }}";
         const CSRF_TOKEN = "{{ csrf_token() }}";
+        const ACLEDA_QR_IMAGE_URL = @json($acledaQrImage);
 
         const STORAGE_KEYS = {
             cart: 'ct_shop_cart_v1',
@@ -554,19 +558,26 @@
 
         const COLOR_OPTIONS = [
             { hex: '#111111', name: 'Black' },
-            { hex: '#0284C7', name: 'Navy' },
+            { hex: '#EC4899', name: 'Rose Pink' },
             { hex: '#EF4444', name: 'Red' },
-            { hex: '#F59E0B', name: 'Amber' },
-            { hex: '#10B981', name: 'Emerald' },
+            { hex: '#F59E0B', name: 'Gold' },
+            { hex: '#0284C7', name: 'Sky Blue' },
         ];
 
-        const SIZE_OPTIONS = ['S', 'M', 'L', 'XL'];
+        const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL'];
 
         const INITIAL_NEW_ARRIVALS = @json($serverNewArrivals);
         const INITIAL_ALL_PRODUCTS = @json($serverAllProducts);
 
-        const serverNewArrivalsList = Array.isArray(INITIAL_NEW_ARRIVALS) ? INITIAL_NEW_ARRIVALS : [];
-        const serverAllProductsList = Array.isArray(INITIAL_ALL_PRODUCTS) ? INITIAL_ALL_PRODUCTS : [];
+        // Filter out any men's products from initial server data so ONLY Women's collection is shown
+        function isWomenItem(raw) {
+            const text = `${raw?.name || raw?.title || ''} ${raw?.category || ''}`.toLowerCase();
+            if (/\b(men|mens|man|male|boy|boys)\b/.test(text)) return false;
+            return true;
+        }
+
+        const serverNewArrivalsList = Array.isArray(INITIAL_NEW_ARRIVALS) ? INITIAL_NEW_ARRIVALS.filter(isWomenItem) : [];
+        const serverAllProductsList = Array.isArray(INITIAL_ALL_PRODUCTS) ? INITIAL_ALL_PRODUCTS.filter(isWomenItem) : [];
         const productsMap = new Map();
 
         let selectedCategory = 'all';
@@ -577,17 +588,16 @@
         let pendingPaymentOrder = null;
         let lastConfirmedOrder = null;
         let qrTimerInterval = null;
+        let selectedReceiptFile = null;
 
         let cart = loadJson(STORAGE_KEYS.cart, []);
         let wishlist = loadJson(STORAGE_KEYS.wishlist, []);
         let ratings = loadJson(STORAGE_KEYS.ratings, {});
         let swatches = loadJson(STORAGE_KEYS.swatches, {});
         let prodSizes = loadJson(STORAGE_KEYS.sizes, {});
-        // រក្សាទុកតែ Order ដែលបានបង់ប្រាក់ជោគជ័យ (isPaid === true) ប៉ុណ្ណោះក្នុង History
         let orders = loadJson(STORAGE_KEYS.orders, []).filter((o) => Boolean(o && o.isPaid === true));
         saveJson(STORAGE_KEYS.orders, orders);
 
-        // ប្រើ stock ផ្ទាល់ពី Database ជាមូលដ្ឋាន ដើម្បីឲ្យ Shop និង Admin ដូចគ្នា ១០០%
         let stockOverrides = {};
         saveJson(STORAGE_KEYS.stockOverrides, stockOverrides);
 
@@ -617,7 +627,7 @@
             window.__toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
-            }, 2400);
+            }, 2800);
         }
 
         function requireAuthForPurchase(actionText = 'make a purchase') {
@@ -629,7 +639,7 @@
 
         function colorNameFromHex(hex) {
             const found = COLOR_OPTIONS.find((c) => c.hex.toLowerCase() === String(hex).toLowerCase());
-            return found ? found.name : 'Navy';
+            return found ? found.name : 'Rose Pink';
         }
 
         function getOverrideKeyForProduct(prod) {
@@ -695,14 +705,14 @@
             }
             return {
                 label: rawBadge,
-                cls: 'bg-brand-dark text-white',
+                cls: 'bg-pink-600 text-white',
             };
         }
 
         function normalizeProduct(raw, prefix = 'item') {
             const id = String(raw.id ?? raw.uid ?? `${prefix}_${Math.random().toString(36).slice(2, 8)}`);
             const uid = `${prefix}_${id}`;
-            const name = raw.name || raw.title || 'Trending Product';
+            const name = raw.name || raw.title || 'Women Collection Item';
             const priceNum = Number(raw.price);
             const price = Number.isFinite(priceNum) ? priceNum : 0;
 
@@ -726,8 +736,8 @@
                 || badgeStr === 'out of stock'
                 || badgeStr === 'out_of_stock';
 
-            const badge = raw.badge || (prefix === 'new' ? 'New' : 'IN STOCK');
-            const category = raw.category || 'fashion';
+            const badge = raw.badge || (prefix === 'new' ? 'Women New' : 'IN STOCK');
+            const category = raw.category || 'dress';
             const categoryLower = String(category).toLowerCase().trim();
             const baseRating = Math.max(1, Math.min(5, Math.round(Number(raw.rating) || 5)));
             const reviews = Number(raw.reviews ?? raw.reviews_count) || 100;
@@ -844,46 +854,46 @@
             const maxStock = getMaxStockForProduct(prod);
 
             const cardClass = isSlider
-                ? 'w-[175px] sm:w-[245px] bg-white rounded-3xl p-3 sm:p-4 shadow-sm border border-gray-100 flex flex-col justify-between group/card shrink-0'
-                : 'all-product-card bg-white rounded-3xl p-3 sm:p-4 shadow-sm border border-gray-100 flex flex-col justify-between group/card hover:shadow-md transition';
+                ? 'w-64 sm:w-[270px] h-full bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between group/card shrink-0'
+                : 'all-product-card w-full h-full bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between group/card hover:shadow-md transition';
 
             const btnClass = outOfStock
-                ? (isSlider
-                    ? 'w-full py-2 bg-gray-200 text-gray-500 rounded-xl text-xs font-bold cursor-not-allowed flex items-center justify-center gap-1.5'
-                    : 'w-full py-2.5 bg-gray-200 text-gray-500 rounded-xl text-xs font-bold cursor-not-allowed flex items-center justify-center gap-1.5')
-                : (isSlider
-                    ? 'add-to-cart-btn w-full py-2 bg-brand-dark text-white rounded-xl text-xs font-bold hover:bg-orange-500 transition flex items-center justify-center gap-1.5 shadow'
-                    : 'add-to-cart-btn w-full py-2.5 bg-brand-dark text-white rounded-xl text-xs font-bold hover:bg-orange-500 transition flex items-center justify-center gap-1.5 shadow');
+                ? 'w-full py-2.5 bg-gray-200 text-gray-500 rounded-xl text-xs font-bold cursor-not-allowed flex items-center justify-center gap-1.5 mt-auto'
+                : 'add-to-cart-btn w-full py-2.5 bg-brand-dark text-white rounded-xl text-xs font-bold hover:bg-pink-600 transition flex items-center justify-center gap-1.5 shadow mt-auto';
+
+            const priceHtml = prod.oldPrice
+                ? `<div class="flex items-baseline gap-2 mb-2 min-h-[24px]">
+                       <span class="font-black text-gray-900 text-sm">$${prod.price.toFixed(2)}</span>
+                       <span class="text-[11px] text-gray-400 line-through">$${prod.oldPrice.toFixed(2)}</span>
+                   </div>`
+                : `<div class="flex items-baseline gap-2 mb-2 min-h-[24px]">
+                       <span class="font-black text-gray-900 text-sm">$${prod.price.toFixed(2)}</span>
+                   </div>`;
 
             return `
                 <div class="${cardClass}" data-uid="${prod.uid}" data-category="${prod.categoryLower}">
-                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-3 h-44 sm:h-56 w-full">
-                        <span class="absolute top-3 left-3 ${badgeInfo.cls} text-[10px] font-black uppercase px-2.5 py-1 rounded-full z-10 max-w-[130px] truncate">
-                            ${badgeInfo.label}
-                        </span>
-                        <button type="button"
-                            class="wishlist-toggle-btn absolute top-3 right-3 w-8 h-8 bg-white/90 hover:bg-white rounded-full flex items-center justify-center ${fav ? 'text-red-500' : 'text-gray-600 hover:text-red-500'} shadow transition z-10"
-                            data-uid="${prod.uid}"
-                            aria-label="Toggle favorite">
-                            <i class="${fav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
-                        </button>
-                        <img src="${prod.image}" alt="${prod.name}" class="w-full h-full object-cover ${outOfStock ? 'opacity-75' : 'group-hover/card:scale-105'} transition duration-500">
-                    </div>
-
                     <div>
-                        <div class="flex items-center justify-between gap-1 mb-0.5">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-orange-500 truncate">${prod.category}</p>
-                            ${maxStock !== null ? `<span class="text-[10px] font-bold text-gray-400 shrink-0">${maxStock} left</span>` : ''}
+                        <div class="relative overflow-hidden rounded-2xl bg-gray-50 border border-gray-100 mb-3 aspect-[4/5] w-full flex items-center justify-center">
+                            <span class="absolute top-3 left-3 ${badgeInfo.cls} text-[10px] font-black uppercase px-2.5 py-1 rounded-full z-10 max-w-[130px] truncate shadow-xs">
+                                ${badgeInfo.label}
+                            </span>
+                            <button type="button"
+                                class="wishlist-toggle-btn absolute top-3 right-3 w-8 h-8 bg-white/95 hover:bg-white rounded-full flex items-center justify-center ${fav ? 'text-red-500' : 'text-gray-600 hover:text-red-500'} shadow transition z-10"
+                                data-uid="${prod.uid}"
+                                aria-label="Toggle favorite">
+                                <i class="${fav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                            </button>
+                            <img src="${prod.image}" alt="${prod.name}" class="w-full h-full object-cover object-top ${outOfStock ? 'opacity-75' : 'group-hover/card:scale-105'} transition duration-500">
                         </div>
-                        <h3 class="font-bold text-xs ${!isSlider ? 'sm:text-sm' : ''} text-gray-800 mb-1 truncate">${prod.name}</h3>
 
-                        ${prod.oldPrice
-                            ? `<div class="flex items-center gap-2 mb-2">
-                                   <span class="font-black text-gray-900 text-sm">$${prod.price.toFixed(2)}</span>
-                                   <span class="text-[10px] text-gray-400 line-through">$${prod.oldPrice.toFixed(2)}</span>
-                               </div>`
-                            : `<p class="font-black text-gray-900 text-sm mb-2">$${prod.price.toFixed(2)}</p>`
-                        }
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-pink-600 truncate">Women • ${prod.category}</p>
+                            <span class="text-[10px] font-bold text-gray-400 shrink-0 min-w-[40px] text-right">${maxStock !== null ? `${maxStock} left` : ''}</span>
+                        </div>
+
+                        <h3 class="font-bold text-sm text-gray-800 mb-1 truncate" title="${prod.name}">${prod.name}</h3>
+
+                        ${priceHtml}
 
                         ${renderSwatchesHtml(prod.uid)}
                         ${renderSizesHtml(prod.uid)}
@@ -909,7 +919,7 @@
         }
 
         function matchesFilter(prod) {
-            const catOk = selectedCategory === 'all' || prod.categoryLower.includes(selectedCategory);
+            const catOk = selectedCategory === 'all' || prod.categoryLower === selectedCategory;
             if (!catOk) return false;
 
             const colorOk = selectedColorFilter === 'all' || getSelectedColor(prod.uid).toLowerCase() === selectedColorFilter.toLowerCase();
@@ -919,7 +929,7 @@
             if (!q) return true;
 
             const statusText = isProductOutOfStock(prod) ? 'out of stock' : 'in stock';
-            const haystack = `${prod.name} ${prod.category} ${prod.badge} ${statusText}`.toLowerCase();
+            const haystack = `${prod.name} ${prod.category} ${prod.badge} ${statusText} women`.toLowerCase();
             return haystack.includes(q);
         }
 
@@ -936,7 +946,7 @@
                 : normalized;
 
             if (!filtered.length) {
-                slider.innerHTML = `<div class="w-full bg-white rounded-3xl p-6 text-center text-xs text-gray-600 shadow-sm">No new arrivals available.</div>`;
+                slider.innerHTML = `<div class="w-full bg-white rounded-3xl p-6 text-center text-xs text-gray-600 shadow-sm">No women's new arrivals available.</div>`;
                 return;
             }
             slider.innerHTML = filtered.map((p) => renderProductCard(p, true)).join('');
@@ -951,20 +961,18 @@
             const filtered = normalized.filter(matchesFilter);
 
             if (summary) {
-                const parts = [];
+                const parts = ['Collection: Women'];
                 if (selectedCategory !== 'all') parts.push(`Category: ${selectedCategory}`);
                 if (selectedColorFilter !== 'all') parts.push(`Color: ${colorNameFromHex(selectedColorFilter)}`);
                 if (searchQuery.trim()) parts.push(`Search: "${searchQuery.trim()}"`);
-                summary.textContent = parts.length
-                    ? `Showing ${filtered.length} item(s) • ${parts.join(' • ')}`
-                    : `Showing ${filtered.length} product(s) from database`;
+                summary.textContent = `Showing ${filtered.length} women's item(s) • ${parts.join(' • ')}`;
             }
 
             if (!filtered.length) {
                 grid.innerHTML = `
                     <div class="col-span-full bg-white rounded-3xl p-8 text-center text-sm text-gray-600 shadow-sm space-y-3">
-                        <p>No products found matching your filter or search.</p>
-                        <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-full bg-brand-dark text-white text-xs font-bold hover:bg-orange-500 transition">
+                        <p>No women's products found matching your filter or search.</p>
+                        <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-full bg-brand-dark text-white text-xs font-bold hover:bg-pink-600 transition">
                             Reset Filters
                         </button>
                     </div>
@@ -985,6 +993,150 @@
             }
 
             grid.innerHTML = filtered.map((p) => renderProductCard(p, false)).join('');
+        }
+
+        // =========================================================================
+        // WOMEN-ONLY EXTERNAL PRODUCT API (DummyJSON) — 10 PRODUCTS PER CATEGORY
+        // =========================================================================
+        const TARGET_PER_CATEGORY = 10;
+        const WOMEN_CATEGORIES = ['dress', 'tops', 'shoes', 'bags', 'watches', 'jewellery', 'accessories'];
+
+        function formatWomenApiItem(item, womenCategory, indexOffset = 0, idPrefix = 7000) {
+            const rawId = Number(item.id || (indexOffset + 1));
+            const uniqueId = `${idPrefix}_${womenCategory}_${rawId}_${indexOffset}`;
+            const discount = Number(item.discountPercentage) || 0;
+            const price = Number(item.price) || 29.99;
+            const oldPrice = discount > 0 ? Number((price / (1 - discount / 100)).toFixed(2)) : null;
+
+            return {
+                id: uniqueId,
+                name: item.title || `Women ${womenCategory} ${indexOffset + 1}`,
+                price: price,
+                old_price: oldPrice,
+                category: womenCategory,
+                badge: discount >= 10 ? `-${Math.round(discount)}% OFF` : 'WOMEN ONLY',
+                rating: Math.max(1, Math.min(5, Math.round(Number(item.rating) || 5))),
+                reviews: Array.isArray(item.reviews) ? item.reviews.length * 25 + 60 : 110,
+                stock: Number.isFinite(Number(item.stock)) ? Number(item.stock) : 18,
+                image: item.thumbnail || (Array.isArray(item.images) ? item.images[0] : '') || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=300',
+            };
+        }
+
+        async function loadWomenOnlyApiProducts() {
+            // Strictly Women's endpoints from DummyJSON (no mens-* endpoints)
+            const womenCategorySources = {
+                dress: [
+                    'https://dummyjson.com/products/category/womens-dresses?limit=20',
+                    'https://dummyjson.com/products/category/tops?limit=20',
+                ],
+                tops: [
+                    'https://dummyjson.com/products/category/tops?limit=20',
+                    'https://dummyjson.com/products/category/womens-dresses?limit=20',
+                ],
+                shoes: [
+                    'https://dummyjson.com/products/category/womens-shoes?limit=20',
+                    'https://dummyjson.com/products/category/womens-bags?limit=20',
+                ],
+                bags: [
+                    'https://dummyjson.com/products/category/womens-bags?limit=20',
+                    'https://dummyjson.com/products/category/womens-shoes?limit=20',
+                ],
+                watches: [
+                    'https://dummyjson.com/products/category/womens-watches?limit=20',
+                    'https://dummyjson.com/products/category/womens-jewellery?limit=20',
+                ],
+                jewellery: [
+                    'https://dummyjson.com/products/category/womens-jewellery?limit=20',
+                    'https://dummyjson.com/products/category/womens-watches?limit=20',
+                ],
+                accessories: [
+                    'https://dummyjson.com/products/category/sunglasses?limit=20',
+                    'https://dummyjson.com/products/category/beauty?limit=20',
+                    'https://dummyjson.com/products/category/fragrances?limit=20',
+                ],
+            };
+
+            try {
+                const allUrls = [...new Set(Object.values(womenCategorySources).flat())];
+
+                const responses = await Promise.all(
+                    allUrls.map((url) => fetch(url).then((res) => {
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        return res.json();
+                    }))
+                );
+
+                const urlToItems = new Map();
+                const allWomenPool = [];
+
+                allUrls.forEach((url, idx) => {
+                    const list = (Array.isArray(responses[idx]?.products) ? responses[idx].products : [])
+                        .filter((item) => !/\b(men|mens|man|male|boy)\b/i.test(`${item.title || ''} ${item.category || ''}`));
+                    urlToItems.set(url, list);
+                    allWomenPool.push(...list);
+                });
+
+                const existingNames = new Set(
+                    serverAllProductsList.map((p) => String(p.name || '').trim().toLowerCase())
+                );
+
+                const collectedWomenProducts = [];
+
+                WOMEN_CATEGORIES.forEach((targetCat) => {
+                    const pickedForCat = [];
+                    const seenInCat = new Set();
+                    const sources = womenCategorySources[targetCat] || [];
+
+                    for (const srcUrl of sources) {
+                        const list = urlToItems.get(srcUrl) || [];
+                        for (const item of list) {
+                            if (pickedForCat.length >= TARGET_PER_CATEGORY) break;
+                            const key = String(item.id ?? item.title);
+                            if (seenInCat.has(key)) continue;
+                            seenInCat.add(key);
+                            pickedForCat.push(formatWomenApiItem(item, targetCat, pickedForCat.length, 7000));
+                        }
+                        if (pickedForCat.length >= TARGET_PER_CATEGORY) break;
+                    }
+
+                    // Ensure 10 products per women category using women-only pool if a source had fewer than 10
+                    if (pickedForCat.length < TARGET_PER_CATEGORY) {
+                        for (const item of allWomenPool) {
+                            if (pickedForCat.length >= TARGET_PER_CATEGORY) break;
+                            const key = `wpool_${String(item.id ?? item.title)}`;
+                            if (seenInCat.has(key)) continue;
+                            seenInCat.add(key);
+                            pickedForCat.push(formatWomenApiItem(item, targetCat, pickedForCat.length, 9000));
+                        }
+                    }
+
+                    pickedForCat.forEach((prod) => {
+                        const normName = String(prod.name || '').trim().toLowerCase();
+                        if (!existingNames.has(normName)) {
+                            existingNames.add(normName);
+                            collectedWomenProducts.push(prod);
+                        } else {
+                            collectedWomenProducts.push({
+                                ...prod,
+                                id: `${prod.id}_w`,
+                            });
+                        }
+                    });
+                });
+
+                if (collectedWomenProducts.length > 0) {
+                    serverAllProductsList.push(...collectedWomenProducts);
+                    if (serverNewArrivalsList.length === 0) {
+                        serverNewArrivalsList.push(...collectedWomenProducts.slice(0, 14));
+                    }
+                    renderNewArrivals();
+                    renderAllProducts();
+                }
+            } catch (err) {
+                console.error('Women API error:', err);
+                renderNewArrivals();
+                renderAllProducts();
+            }
         }
 
         function syncFilterButtons() {
@@ -1103,7 +1255,7 @@
             if (!container || !rawSubEl || !grandEl) return;
 
             if (!cart.length) {
-                container.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center border border-gray-100 shadow-xs space-y-2"><i class="fa-solid fa-bag-shopping text-3xl text-gray-300"></i><p class="font-bold text-gray-800 text-sm">Your shopping cart is empty</p><p class="text-xs text-gray-500">Add items from New Arrivals or All Products to proceed.</p></div>`;
+                container.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center border border-gray-100 shadow-xs space-y-2"><i class="fa-solid fa-bag-shopping text-3xl text-gray-300"></i><p class="font-bold text-gray-800 text-sm">Your shopping cart is empty</p><p class="text-xs text-gray-500">Add items from Women's New Arrivals or Women's Collection to proceed.</p></div>`;
                 rawSubEl.textContent = '$0.00';
                 grandEl.textContent = '$0.00';
                 discRowEl?.classList.add('hidden');
@@ -1112,7 +1264,7 @@
             }
 
             container.innerHTML = cart.map((item, idx) => {
-                const colorHex = item.color || '#0284C7';
+                const colorHex = item.color || '#EC4899';
                 const colorName = colorNameFromHex(colorHex);
                 const itemSize = getSelectedSizeValue(item.size);
                 const maxStock = getMaxStockForProduct(item.uid);
@@ -1126,7 +1278,7 @@
                 return `
                     <div class="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-center gap-4 min-w-0">
-                            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-gray-100 shrink-0">
+                            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-contain bg-gray-50 p-1 border border-gray-100 shrink-0">
                             <div class="min-w-0">
                                 <h4 class="font-extrabold text-sm sm:text-base text-gray-900 truncate">${item.name}</h4>
                                 <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-1">
@@ -1217,7 +1369,7 @@
 
             const color = getSelectedColor(uid);
             const size = getSelectedSize(uid);
-            const existing = cart.find((c) => c.uid === uid && (c.color || '#0284C7') === color && getSelectedSizeValue(c.size) === size);
+            const existing = cart.find((c) => c.uid === uid && (c.color || '#EC4899') === color && getSelectedSizeValue(c.size) === size);
             if (existing) existing.qty += 1;
             else cart.push({ uid: prod.uid, id: prod.id, name: prod.name, price: prod.price, image: prod.image, color, size, qty: 1 });
             saveJson(STORAGE_KEYS.cart, cart);
@@ -1243,14 +1395,12 @@
             return match ? match[0] : (str || getTodayDateKey());
         }
 
-        // កំណត់អត្តសញ្ញាណអតិថិជនម្នាក់ៗ (ឈ្មោះ + លេខទូរស័ព្ទ)
         function buildCustomerKey(name, phone) {
             const cleanName = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
             const cleanPhone = String(phone || '').trim().replace(/[^0-9+]/g, '');
             return `${cleanName}__${cleanPhone}`;
         }
 
-        // បំបែក text summary ដូចជា "library [M] (x1), Dress [M] (x1)" ទៅជា items list ប្រសិនបើមិនទាន់មាន purchasedItems
         function parseSummaryToItems(ord) {
             if (Array.isArray(ord.purchasedItems) && ord.purchasedItems.length > 0) {
                 return ord.purchasedItems.map((it) => ({
@@ -1308,7 +1458,6 @@
             return parsed;
         }
 
-        // ច្របាច់តែ orders ដែលបាន payment ជោគជ័យ (isPaid === true) ក្នុងថ្ងៃដូចគ្នា ឱ្យទៅជា Card តែមួយក្នុង History
         function getGroupedDailyOrders() {
             const groupsMap = new Map();
             const paidOrders = orders.filter((rawOrd) => Boolean(rawOrd && rawOrd.isPaid === true));
@@ -1350,15 +1499,13 @@
                 }
             });
 
-            const groupedList = [...groupsMap.values()].map((g) => {
+            return [...groupsMap.values()].map((g) => {
                 g.firstImage = g.purchasedItems[0]?.image || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=120';
                 g.itemsSummary = g.purchasedItems
                     .map((it) => `${it.name} [${getSelectedSizeValue(it.size)}] (x${it.qty})`)
                     .join(', ');
                 return g;
             });
-
-            return groupedList;
         }
 
         function updateOrdersBadge() {
@@ -1367,7 +1514,6 @@
             if (el) el.textContent = String(grouped.length);
         }
 
-        // គណនាទិន្នន័យសរុបឡើងវិញពីបញ្ជី purchasedItems របស់ Invoice
         function recalculateInvoiceFromItems(ord) {
             if (!ord) return ord;
             const list = Array.isArray(ord.purchasedItems) ? ord.purchasedItems : [];
@@ -1380,7 +1526,6 @@
             return ord;
         }
 
-        // ដាក់ order ចូលទៅក្នុង History តែនៅពេល Payment ជោគជ័យប៉ុណ្ណោះ
         function commitPaidOrderToHistory(ordObj, paymentMethodLabel = 'Paid') {
             if (!ordObj) return;
 
@@ -1443,7 +1588,6 @@
             renderOrderHistoryView();
         }
 
-        // លុបផលិតផលនីមួយៗចេញពី Order History / Invoice (គាំទ្រទាំងការច្របាច់ថ្ងៃដូចគ្នា)
         function removeItemFromGroupedHistory(groupKey, itemIndex) {
             const grouped = getGroupedDailyOrders();
             const targetGroup = grouped.find((g) => g.groupKey === groupKey);
@@ -1479,7 +1623,6 @@
             showToast(`Removed "${removedItem.name}" from invoice`);
         }
 
-        // លុបផលិតផលនីមួយៗចេញពី Invoice ក្នុង Order Confirmation
         function removePurchasedItemFromInvoice(orderCode, itemIndex) {
             const activeTarget = pendingPaymentOrder && pendingPaymentOrder.code === orderCode
                 ? pendingPaymentOrder
@@ -1516,9 +1659,77 @@
             showToast(`Removed "${removedItem.name}" from invoice`);
         }
 
-        // =========================================================================
-        // RENDER ORDER CONFIRMATION + PAYMENT GATEWAY + LIVE LOCATION TRACKING
-        // =========================================================================
+        function extractAmountsFromReceiptText(ocrText) {
+            const clean = String(ocrText || '');
+            const usdMatches = [];
+            const khrMatches = [];
+
+            const dollarRegex = /(?:\$\s*|usd\s*)(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi;
+            let m;
+            while ((m = dollarRegex.exec(clean)) !== null) {
+                const val = parseFloat(m[1].replace(/,/g, ''));
+                if (Number.isFinite(val) && val > 0) usdMatches.push(val);
+            }
+
+            const khrRegex = /(\d{2,7}(?:,\d{3})*)\s*(?:khr|៛|riel)/gi;
+            while ((m = khrRegex.exec(clean)) !== null) {
+                const val = parseInt(m[1].replace(/,/g, ''), 10);
+                if (Number.isFinite(val) && val >= 100) khrMatches.push(val);
+            }
+
+            const numRegex = /\b(\d{1,5}(?:,\d{3})*\.\d{2})\b/g;
+            while ((m = numRegex.exec(clean)) !== null) {
+                const val = parseFloat(m[1].replace(/,/g, ''));
+                if (Number.isFinite(val) && val > 0) usdMatches.push(val);
+            }
+
+            return { usdMatches, khrMatches };
+        }
+
+        function doesReceiptAmountMatchQr(ocrText, expectedUsd, expectedKhr) {
+            const { usdMatches, khrMatches } = extractAmountsFromReceiptText(ocrText);
+
+            const usdMatched = usdMatches.some((v) => Math.abs(v - expectedUsd) <= 0.02);
+            const khrMatched = khrMatches.some((v) => Math.abs(v - expectedKhr) <= 50);
+
+            if (usdMatched || khrMatched) {
+                return { matched: true, detectedUsd: usdMatches, detectedKhr: khrMatches };
+            }
+
+            return {
+                matched: false,
+                detectedUsd: usdMatches,
+                detectedKhr: khrMatches,
+            };
+        }
+
+        function showReceiptValidationFailure(message, detail = '') {
+            const alertBox = document.getElementById('receiptStatusAlert');
+            if (alertBox) {
+                alertBox.className = 'bg-red-50 border-2 border-red-400 text-red-700 rounded-xl p-3 text-left space-y-1';
+                alertBox.innerHTML = `
+                    <div class="flex items-center gap-2 font-black text-xs">
+                        <i class="fa-solid fa-circle-xmark text-red-600 text-sm"></i>
+                        <span>${message}</span>
+                    </div>
+                    ${detail ? `<p class="text-[11px] font-semibold text-red-600 leading-snug">${detail}</p>` : ''}
+                `;
+                alertBox.classList.remove('hidden');
+            }
+            showToast(message);
+        }
+
+        function showReceiptInfoAlert(message) {
+            const alertBox = document.getElementById('receiptStatusAlert');
+            if (!alertBox) return;
+            alertBox.className = 'bg-sky-50 border border-sky-200 text-sky-800 rounded-xl p-2.5 text-left text-[11px] font-bold flex items-center gap-2';
+            alertBox.innerHTML = `
+                <i class="fa-solid fa-spinner fa-spin text-sky-600"></i>
+                <span>${message}</span>
+            `;
+            alertBox.classList.remove('hidden');
+        }
+
         function renderOrderConfirmationView() {
             const box = document.getElementById('orderConfirmContent');
             if (!box) return;
@@ -1547,7 +1758,7 @@
                 return `
                     <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-b-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <img src="${imgSrc}" alt="${it.name}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0">
+                            <img src="${imgSrc}" alt="${it.name}" class="w-11 h-11 rounded-xl object-contain bg-slate-50 p-0.5 border border-slate-200 shrink-0">
                             <div class="min-w-0">
                                 <p class="text-xs font-extrabold text-slate-900 truncate">${it.name}</p>
                                 <p class="text-[10px] text-slate-400 font-semibold mt-0.5">
@@ -1571,14 +1782,13 @@
             }).join('');
 
             box.innerHTML = `
-                <!-- 1. Order Confirmed Success Banner -->
                 <div class="${isPaidOrder ? 'bg-[#F2FBF7] border-[#34D399]' : 'bg-amber-50/70 border-amber-400'} border-2 rounded-2xl p-5 sm:p-6 text-center shadow-xs">
                     <div class="w-12 h-12 rounded-full ${isPaidOrder ? 'bg-[#D1FAE5] text-[#059669]' : 'bg-amber-100 text-amber-600'} flex items-center justify-center mx-auto mb-3 text-xl">
                         <i class="fa-solid ${isPaidOrder ? 'fa-check' : 'fa-clock'}"></i>
                     </div>
                     <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${isPaidOrder ? 'Payment Completed — Added to Order History!' : 'Complete Payment to Save to Order History'}</h2>
                     ${ord.mergedCount > 1 ? `<p class="text-[11px] font-bold text-emerald-700 mt-1">Same-day orders for ${ord.customerName} combined into one single invoice (${ord.mergedCount} orders on ${ord.date})</p>` : `<p class="text-[11px] font-semibold text-slate-500 mt-1">${isPaidOrder ? `Saved in Order History for ${ord.customerName} (${ord.date})` : `Awaiting payment before adding to Order History for ${ord.customerName} (${ord.date})`}</p>`}
-                    
+
                     <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5 text-xs">
                         <span class="text-slate-500 font-medium">Invoice ID:</span>
                         <span id="confOrderCodeText" class="bg-white border border-slate-200 px-3 py-1 rounded-lg font-extrabold text-slate-900">${ord.code}</span>
@@ -1596,7 +1806,6 @@
                     </div>
                 </div>
 
-                <!-- 2. 4-Step Progress Timeline -->
                 <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:px-8 sm:py-5 shadow-2xs">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 items-center">
                         <div class="flex items-center gap-2.5">
@@ -1641,12 +1850,8 @@
                     </div>
                 </div>
 
-                <!-- 3. Two-Column Layout (Left: Delivery, Items, Tracking | Right: Payment Gateways) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    
-                    <!-- LEFT COLUMN -->
                     <div class="lg:col-span-6 space-y-4">
-                        <!-- Delivery Address -->
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-3">
                             <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
                                 <span class="text-rose-500"><i class="fa-solid fa-location-dot"></i></span>
@@ -1664,7 +1869,6 @@
                             </div>
                         </div>
 
-                        <!-- Purchased Items -->
                         <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-3.5">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                                 <div class="flex items-center gap-2">
@@ -1685,21 +1889,20 @@
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs text-slate-500 font-semibold">Payment Method:</span>
-                                    <span id="selectedGatewayLabel" class="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[10px] font-extrabold px-2.5 py-1 rounded-md">ABA PAY (KHQR)</span>
+                                    <span id="selectedGatewayLabel" class="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[10px] font-extrabold px-2.5 py-1 rounded-md">ACLEDA KHQR</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Select Payment Gateway -->
                         <div class="no-print bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs space-y-2.5">
                             <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">Select Payment Gateway</p>
                             <div class="grid grid-cols-3 gap-2">
                                 <button type="button" data-gw="khqr" class="gw-select-btn border-2 border-rose-500 bg-rose-50/40 rounded-xl p-2.5 text-left transition">
                                     <div class="flex items-center justify-between">
-                                        <span class="font-black text-[11px] text-rose-600">ABA KHQR</span>
+                                        <span class="font-black text-[11px] text-rose-600">ACLEDA KHQR</span>
                                         <i class="fa-solid fa-qrcode text-rose-500 text-xs"></i>
                                     </div>
-                                    <p class="text-[9px] text-slate-500 mt-0.5">Bakong / Wing</p>
+                                    <p class="text-[9px] text-slate-500 mt-0.5">POV RATHA</p>
                                 </button>
                                 <button type="button" data-gw="card" class="gw-select-btn border border-slate-200 hover:border-slate-300 rounded-xl p-2.5 text-left transition">
                                     <div class="flex items-center justify-between">
@@ -1718,14 +1921,12 @@
                             </div>
                         </div>
 
-                        <!-- Track Order & Action Buttons -->
                         <div class="no-print space-y-2">
                             <button type="button" id="toggleLiveTrackingBtn" class="w-full py-3 rounded-xl bg-[#18382B] hover:bg-[#122b21] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition">
                                 <i class="fa-solid fa-location-crosshairs text-amber-400"></i>
                                 <span>Track Package Location (Live Map & Status)</span>
                             </button>
 
-                            <!-- LIVE LOCATION & DELIVERY TRACKER PANEL -->
                             <div id="liveTrackingPanel" class="hidden bg-white border-2 border-emerald-500/30 rounded-2xl p-4 shadow-sm space-y-3.5 text-left">
                                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                                     <div class="flex items-center gap-2">
@@ -1735,7 +1936,6 @@
                                     <span class="text-[10px] font-bold bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full">Tracking #: TRK-${ord.code.replace(/[^0-9]/g, '')}</span>
                                 </div>
 
-                                <!-- Visual Route Progress Bar -->
                                 <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-2">
                                     <div class="flex items-center justify-between text-[11px]">
                                         <span class="font-bold text-slate-500">Current Location:</span>
@@ -1759,7 +1959,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Detailed Checkpoint Logs -->
                                 <div class="space-y-2.5 pl-2 border-l-2 border-emerald-500 ml-1 text-[11px]">
                                     <div class="relative pl-3">
                                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute -left-[17px] top-1 ring-2 ring-white"></span>
@@ -1795,7 +1994,6 @@
                             </div>
                         </div>
 
-                        <!-- Support Box -->
                         <div class="no-print bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs space-y-2.5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
@@ -1811,25 +2009,22 @@
                                     <i class="fa-brands fa-telegram"></i>
                                     <span>Telegram</span>
                                 </a>
-                                <a href="tel:0714504547" class="px-4 py-1.5 rounded-full bg-[#18382B] hover:bg-[#122b21] text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                                <a href="tel:023994444" class="px-4 py-1.5 rounded-full bg-[#18382B] hover:bg-[#122b21] text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
                                     <i class="fa-solid fa-phone text-[10px]"></i>
-                                    <span>071 450 4547</span>
+                                    <span>023 994 444</span>
                                 </a>
                             </div>
                         </div>
                     </div>
 
-                    <!-- RIGHT COLUMN: Payment Gateway Panels -->
                     <div class="lg:col-span-6 space-y-4">
-                        
-                        <!-- 1. KHQR Payment Panel -->
                         <div id="gwPanelKhqr" class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs">
                             <div class="bg-[#E11D48] px-4 py-2.5 flex items-center justify-between text-white">
                                 <div class="flex items-center gap-2">
                                     <span class="font-black text-sm tracking-tight">KHQR</span>
                                     <span class="text-[10px] text-rose-100 font-medium">Bakong Accepted</span>
                                 </div>
-                                <span class="bg-white text-[#E11D48] font-black text-[10px] px-2 py-0.5 rounded">ABA</span>
+                                <span class="bg-white text-[#E11D48] font-black text-[10px] px-2 py-0.5 rounded">ACLEDA</span>
                             </div>
 
                             <div class="p-4 text-center space-y-3">
@@ -1842,38 +2037,30 @@
                                     <p class="text-[11px] text-slate-400 font-semibold">Amount to Pay</p>
                                     <h3 class="text-2xl font-extrabold text-slate-900 mt-0.5">${formattedUsd}</h3>
                                     <p class="text-xs font-extrabold text-[#059669]">${formattedKhr}</p>
-                                    <p class="text-[9px] text-slate-400 mt-0.5">Supports both USD ($) and KHR (៛)</p>
+                                    <p class="text-[9px] text-slate-400 mt-0.5">Scan QR below & transfer exact amount</p>
                                 </div>
 
-                                <div class="w-40 h-40 mx-auto border-2 border-slate-800 rounded-2xl p-2 bg-white flex items-center justify-center relative shadow-xs">
-                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=KHQR-${encodeURIComponent(ord.code)}-${usdTotal}" alt="KHQR Code" class="w-full h-full object-contain rounded-lg">
-                                    <span class="absolute bg-slate-900 text-white text-[9px] font-black px-1.5 py-0.5 rounded">KHQR</span>
+                                <div class="w-56 sm:w-64 mx-auto border-2 border-slate-800 rounded-2xl p-2 bg-white flex items-center justify-center shadow-xs">
+                                    <img src="{{ asset('images/qr.png') }}" alt="ACLEDA KHQR - POV RATHA" class="w-full h-auto max-h-80 object-contain rounded-xl">
                                 </div>
 
                                 <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 text-left text-[11px] space-y-1.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-400">Bank:</span>
-                                        <span class="font-extrabold text-slate-800">ABA Bank (KHQR)</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-slate-400">Account No:</span>
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-extrabold text-slate-900">001 888 999</span>
-                                            <button type="button" onclick="navigator.clipboard?.writeText('001888999'); showToast('Account Number Copied!');" class="no-print bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:bg-slate-100">Copy</button>
-                                        </div>
+                                        <span class="font-extrabold text-slate-800">ACLEDA Bank (KHQR)</span>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-400">Account Name:</span>
-                                        <span class="font-extrabold text-slate-800">DARA MARKET CO., LTD</span>
+                                        <span class="font-extrabold text-slate-900">POV RATHA</span>
                                     </div>
                                 </div>
 
                                 <div class="no-print grid grid-cols-2 gap-2">
-                                    <a href="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=KHQR-${encodeURIComponent(ord.code)}" download="KHQR-${ord.code}.png" class="py-2 rounded-xl bg-[#18382B] hover:bg-[#122b21] text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+                                    <a href="{{ asset('images/qr.png') }}" download="ACLEDA-KHQR-POV-RATHA.png" class="py-2 rounded-xl bg-[#18382B] hover:bg-[#122b21] text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
                                         <i class="fa-solid fa-download text-[10px]"></i>
                                         <span>Save QR Image</span>
                                     </a>
-                                    <a href="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=KHQR-${encodeURIComponent(ord.code)}" target="_blank" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+                                    <a href="{{ asset('images/qr.png') }}" target="_blank" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
                                         <i class="fa-solid fa-magnifying-glass-plus text-[10px]"></i>
                                         <span>Enlarge QR</span>
                                     </a>
@@ -1882,16 +2069,15 @@
                                 <div class="pt-1 space-y-1">
                                     <p class="text-[10px] text-slate-400">Scan with any supported banking app below</p>
                                     <div class="flex flex-wrap justify-center gap-1 text-[9px] font-extrabold">
+                                        <span class="px-2 py-0.5 rounded bg-lime-50 text-lime-700 border border-lime-200">ACLEDA</span>
                                         <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100">ABA Mobile</span>
                                         <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-100">Bakong</span>
-                                        <span class="px-2 py-0.5 rounded bg-lime-50 text-lime-700 border border-lime-100">Wing</span>
-                                        <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">ACLEDA</span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">Wing</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 2. Card Payment Panel -->
                         <div id="gwPanelCard" class="hidden bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-3">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                                 <h3 class="text-xs font-extrabold text-slate-900">Credit / Debit Card Payment</h3>
@@ -1925,7 +2111,6 @@
                             </form>
                         </div>
 
-                        <!-- 3. COD Panel -->
                         <div id="gwPanelCod" class="hidden bg-white border border-slate-200/80 rounded-2xl p-6 text-center shadow-2xs space-y-3">
                             <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-lg">
                                 <i class="fa-solid fa-hand-holding-dollar"></i>
@@ -1939,19 +2124,20 @@
                             </button>
                         </div>
 
-                        <!-- 4. Payment Receipt Upload -->
                         <div id="receiptUploadBox" class="no-print bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs space-y-3">
                             <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
                                 <span class="text-slate-600"><i class="fa-solid fa-receipt"></i></span>
                                 <h3 class="text-xs font-extrabold text-slate-900">Upload Payment Receipt</h3>
                             </div>
                             <p class="text-[10px] text-slate-400 leading-relaxed">
-                                After scanning and paying via ABA or Bakong, please upload your payment receipt screenshot below:
+                                After scanning and paying via ACLEDA KHQR (POV RATHA) or Bakong, please upload your payment receipt screenshot below:
                             </p>
 
-                            <form id="submitReceiptForm" class="space-y-2.5">
-                                <label class="block border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50">
-                                    <input type="file" accept="image/*" required class="hidden" onchange="document.getElementById('receiptSelectedFile').textContent = this.files[0]?.name || 'Click to upload receipt screenshot'">
+                            <div id="receiptStatusAlert" class="hidden"></div>
+
+                            <form id="submitReceiptForm" class="space-y-2.5" novalidate>
+                                <label id="receiptDropZone" class="block border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50">
+                                    <input id="receiptFileInput" type="file" accept="image/*" class="hidden">
                                     <div class="w-8 h-8 rounded-lg bg-slate-200/70 text-slate-500 flex items-center justify-center mx-auto mb-1.5">
                                         <i class="fa-regular fa-image"></i>
                                     </div>
@@ -1964,21 +2150,33 @@
                                         <span class="font-bold text-slate-700">Transaction ID / Reference</span>
                                         <span class="text-slate-400">Optional</span>
                                     </div>
-                                    <input type="text" placeholder="e.g., 102938475 or 0714504547" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-600">
+                                    <input id="receiptRefInput" type="text" placeholder="e.g., 102938475" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-600">
                                 </div>
 
-                                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#18382B] hover:bg-[#122b21] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-xs">
+                                <button id="submitPaymentReceiptBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#18382B] hover:bg-[#122b21] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-xs">
                                     <i class="fa-solid fa-check"></i>
                                     <span>Submit Payment Receipt</span>
                                 </button>
                             </form>
                         </div>
-
                     </div>
                 </div>
             `;
 
-            // Remove individual purchased item button
+            selectedReceiptFile = null;
+            document.getElementById('receiptFileInput')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0] || null;
+                selectedReceiptFile = file;
+                const labelEl = document.getElementById('receiptSelectedFile');
+                if (labelEl) {
+                    labelEl.textContent = file ? file.name : 'Click to upload receipt screenshot';
+                }
+                const alertBox = document.getElementById('receiptStatusAlert');
+                if (file && alertBox) {
+                    alertBox.classList.add('hidden');
+                }
+            });
+
             box.querySelectorAll('.invoice-remove-item-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const code = btn.getAttribute('data-order-code');
@@ -1989,7 +2187,6 @@
                 });
             });
 
-            // Copy Order ID
             document.getElementById('copyConfOrderCodeBtn')?.addEventListener('click', () => {
                 navigator.clipboard?.writeText(ord.code);
                 const lbl = document.getElementById('copyConfCodeLabel');
@@ -1999,7 +2196,6 @@
                 }
             });
 
-            // Toggle Live Package Tracking Panel
             document.getElementById('toggleLiveTrackingBtn')?.addEventListener('click', () => {
                 const trackPanel = document.getElementById('liveTrackingPanel');
                 trackPanel?.classList.toggle('hidden');
@@ -2008,7 +2204,6 @@
             document.getElementById('goToHistoryFromConfBtn')?.addEventListener('click', () => setFlowStep('history'));
             document.getElementById('continueShopFromConfBtn')?.addEventListener('click', closeCheckoutFlow);
 
-            // Switch Payment Gateways
             box.querySelectorAll('.gw-select-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const gw = btn.getAttribute('data-gw');
@@ -2018,7 +2213,7 @@
                         cod: document.getElementById('gwPanelCod'),
                     };
                     const labels = {
-                        khqr: 'ABA PAY (KHQR)',
+                        khqr: 'ACLEDA KHQR',
                         card: 'VISA / MASTERCARD',
                         cod: 'Cash on Delivery (COD)',
                     };
@@ -2036,19 +2231,76 @@
 
                     document.getElementById('receiptUploadBox')?.classList.toggle('hidden', gw !== 'khqr');
                     const lbl = document.getElementById('selectedGatewayLabel');
-                    if (lbl) lbl.textContent = labels[gw] || 'ABA PAY (KHQR)';
+                    if (lbl) lbl.textContent = labels[gw] || 'ACLEDA KHQR';
                 });
             });
 
             function markPaymentSuccess(statusText = 'Processing (Paid)') {
                 commitPaidOrderToHistory(ord, statusText);
-                renderOrderConfirmationView();
-                showToast('Payment confirmed! Added to Order History.');
+                closeCheckoutFlow();
+                window.location.href = SHOP_URL;
             }
 
-            document.getElementById('submitReceiptForm')?.addEventListener('submit', (e) => {
+            document.getElementById('submitReceiptForm')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                markPaymentSuccess('Processing (Paid)');
+
+                const fileInput = document.getElementById('receiptFileInput');
+                const file = selectedReceiptFile || fileInput?.files?.[0] || null;
+
+                if (!file) {
+                    showReceiptValidationFailure(
+                        'Please upload a payment receipt image!',
+                        'Please select your payment receipt screenshot before clicking Submit Payment Receipt.'
+                    );
+                    return;
+                }
+
+                const submitBtn = document.getElementById('submitPaymentReceiptBtn');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                }
+
+                showReceiptInfoAlert('Verifying the payment amount in the uploaded receipt image...');
+
+                try {
+                    let ocrText = '';
+                    if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+                        const result = await window.Tesseract.recognize(file, 'eng', {
+                            logger: () => {},
+                        });
+                        ocrText = result?.data?.text || '';
+                    }
+
+                    const checkResult = doesReceiptAmountMatchQr(ocrText, usdTotal, khrTotal);
+                    if (!checkResult.matched) {
+                        const foundUsdStr = checkResult.detectedUsd.length
+                            ? checkResult.detectedUsd.map((n) => `$${n.toFixed(2)}`).join(', ')
+                            : 'No clear USD amount detected';
+                        const foundKhrStr = checkResult.detectedKhr.length
+                            ? checkResult.detectedKhr.map((n) => `${n.toLocaleString('en-US')} KHR`).join(', ')
+                            : '';
+                        const detectedSummary = [foundUsdStr, foundKhrStr].filter(Boolean).join(' / ');
+
+                        showReceiptValidationFailure(
+                            'ការកម្មង់បរាជ័យ ក្នុងការបង់ប្រាក់',
+                            `The amount in the receipt image (${detectedSummary}) does not match the QR code amount (${formattedUsd} / ${formattedKhr}).`
+                        );
+                        return;
+                    }
+
+                    markPaymentSuccess('Processing (Paid)');
+                } catch (err) {
+                    showReceiptValidationFailure(
+                        'ការកម្មង់បរាជ័យ ក្នុងការបង់ប្រាក់',
+                        'Unable to verify the amount in the receipt image. Please check the image and try again.'
+                    );
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    }
+                }
             });
 
             document.getElementById('cardPayForm')?.addEventListener('submit', (e) => {
@@ -2060,7 +2312,6 @@
                 markPaymentSuccess('Confirmed (COD)');
             });
 
-            // QR Countdown Timer
             clearInterval(qrTimerInterval);
             let secondsLeft = 15 * 60;
             qrTimerInterval = setInterval(() => {
@@ -2076,7 +2327,6 @@
             }, 1000);
         }
 
-        // បង្ហាញ Order History ជា Card តែមួយសម្រាប់អតិថិជនម្នាក់ក្នុងថ្ងៃតែមួយ ដោយរាយផលិតផលទាំងអស់នៅខាងក្នុង
         function renderOrderHistoryView() {
             const container = document.getElementById('ordersListContainer');
             updateOrdersBadge();
@@ -2102,7 +2352,7 @@
                     return `
                         <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-b-0">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <img src="${imgSrc}" alt="${it.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">
+                                <img src="${imgSrc}" alt="${it.name}" class="w-10 h-10 rounded-xl object-contain bg-slate-50 p-0.5 border border-slate-200 shrink-0">
                                 <div class="min-w-0">
                                     <p class="text-xs font-extrabold text-slate-900 truncate">${it.name}</p>
                                     <p class="text-[10px] text-slate-500 font-semibold">Size: <strong>${sz}</strong> • Qty: <strong>x${qty}</strong>${unit > 0 ? ` • $${unit.toFixed(2)}` : ''}</p>
@@ -2282,7 +2532,6 @@
                 return;
             }
 
-            // ទុក order ជា pending payment ជាមុនសិន — មិនទាន់ដាក់ចូល Order History រហូតដល់ payment ជោគជ័យ
             const todayDate = getTodayDateKey();
             const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const customerKey = buildCustomerKey(nameVal, phoneVal);
@@ -2318,7 +2567,7 @@
             renderNewArrivals();
             renderAllProducts();
             setFlowStep('confirm');
-            showToast(`Order ${code} created! Complete payment to add to Order History.`);
+            showToast('Order placed! Complete payment to finish.');
         }
 
         function updateWishlistBadge() {
@@ -2337,9 +2586,9 @@
             container.innerHTML = wishlist.map((item) => {
                 const prod = productsMap.get(item.uid);
                 const out = prod ? isProductOutOfStock(prod) : false;
-                return `<div class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100"><img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-xl object-cover shrink-0"><div class="flex-1 min-w-0"><h4 class="text-xs font-bold text-gray-900 truncate">${item.name}</h4><p class="text-xs font-black text-orange-500">$${Number(item.price).toFixed(2)}</p></div>${out
+                return `<div class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100"><img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-xl object-contain bg-white p-0.5 border border-gray-100 shrink-0"><div class="flex-1 min-w-0"><h4 class="text-xs font-bold text-gray-900 truncate">${item.name}</h4><p class="text-xs font-black text-pink-600">$${Number(item.price).toFixed(2)}</p></div>${out
                     ? `<span class="px-2.5 py-1.5 rounded-xl bg-red-100 text-red-600 text-[10px] font-black uppercase">Out of Stock</span>`
-                    : `<button type="button" class="wishlist-move-cart-btn px-3 py-1.5 rounded-xl bg-brand-dark text-white text-[11px] font-bold hover:bg-orange-500 transition" data-uid="${item.uid}">Add Cart</button>`
+                    : `<button type="button" class="wishlist-move-cart-btn px-3 py-1.5 rounded-xl bg-brand-dark text-white text-[11px] font-bold hover:bg-pink-600 transition" data-uid="${item.uid}">Add Cart</button>`
                 }<button type="button" class="wishlist-remove-btn text-gray-400 hover:text-red-500 p-1.5" data-uid="${item.uid}" aria-label="Remove favorite"><i class="fa-solid fa-xmark"></i></button></div>`;
             }).join('');
         }
@@ -2429,8 +2678,8 @@
 
         const arrivalSlider = document.getElementById('arrivalSlider');
         const scrollArrival = (dir) => {
-            const cardWidth = arrivalSlider?.querySelector('div')?.clientWidth || 175;
-            arrivalSlider?.scrollBy({ left: dir * (cardWidth + 16), behavior: 'smooth' });
+            const cardWidth = arrivalSlider?.querySelector('div')?.clientWidth || 270;
+            arrivalSlider?.scrollBy({ left: dir * (cardWidth + 24), behavior: 'smooth' });
         };
 
         document.getElementById('nextArrival')?.addEventListener('click', () => scrollArrival(1));
@@ -2559,7 +2808,7 @@
             const val = (emailInput?.value || '').trim();
             if (!val || !val.includes('@')) { showToast('Please enter a valid email address'); return; }
             if (emailInput) emailInput.value = '';
-            showToast('Subscribed to CollectionTrend newsletter!');
+            showToast('Subscribed to CollectionTrend Women newsletter!');
         });
 
         updateCartBadges();
@@ -2567,6 +2816,7 @@
         updateOrdersBadge();
         renderNewArrivals();
         renderAllProducts();
+        loadWomenOnlyApiProducts();
     </script>
 </body>
 </html>

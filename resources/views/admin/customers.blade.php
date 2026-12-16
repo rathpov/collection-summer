@@ -36,6 +36,7 @@
 
     @php
         use Carbon\Carbon;
+        use Illuminate\Support\Facades\Schema;
         use Kreait\Firebase\Contract\Database;
 
         $normalizeMediaUrl = function (?string $rawImg, string $fallback): string {
@@ -67,7 +68,11 @@
             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120'
         );
 
+<<<<<<< HEAD
         // 1. ទាញ Orders ពី Firebase Realtime Database (ឬ fallback ទៅ $orders បើមាន)
+=======
+        // 1. ទាញ Orders ពី Firebase Realtime Database (ឬ DB បើមាន)
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
         $allOrdersList = [];
         if ($firebaseDb) {
             try {
@@ -77,9 +82,9 @@
                         if (!is_array($o)) {
                             continue;
                         }
-                        $rawDate = $o['created_at'] ?? ($o['order_date'] ?? null);
+                        $rawDate = $o['created_at'] ?? ($o['order_date'] ?? ($o['date'] ?? null));
                         try {
-                            $dt = $rawDate ? Carbon::parse($rawDate) : null;
+                            $dt = $rawDate ? Carbon::parse((string) $rawDate) : null;
                         } catch (\Throwable $e) {
                             $dt = null;
                         }
@@ -88,8 +93,10 @@
                         $allOrdersList[] = [
                             'id'             => $o['id'] ?? $oKey,
                             'order_code'     => $o['order_code'] ?? ('#ORD' . $oKey),
-                            'customer_name'  => (string) ($o['customer_name'] ?? ''),
+                            'customer_name'  => (string) ($o['customer_name'] ?? ($o['name'] ?? '')),
                             'customer_email' => (string) ($o['customer_email'] ?? ($o['email'] ?? '')),
+                            'customer_phone' => (string) ($o['customer_phone'] ?? ($o['phone'] ?? '')),
+                            'customer_addr'  => (string) ($o['customer_address'] ?? ($o['address'] ?? '')),
                             'total'          => (float) ($o['total'] ?? 0),
                             'status'         => (string) ($o['status'] ?? 'Processing'),
                             'items_summary'  => !empty($o['items_summary']) ? (string) $o['items_summary'] : (max(1, $itemsCount) . ' item(s)'),
@@ -149,6 +156,7 @@
             $productsCount = collect($products)->count();
         }
 
+<<<<<<< HEAD
         // 3. ទាញ Customers / Users ដែលបាន Sign Up ទាំងអស់ពី Firebase ('customers' + 'users')
         $rawUsersList = [];
         if ($firebaseDb) {
@@ -177,19 +185,129 @@
                 }
 
                 $rawUsersList = array_reverse(array_values($dedupedByEmail));
+=======
+        // 3. ប្រមូលអតិថិជនដែលចុះឈ្មោះទាំងអស់ពីគ្រប់ប្រភព (Firebase 'customers', Firebase 'users', Laravel DB 'users', ឬ Controller $customers)
+        $combinedUsers = [];
+        $seenKeys = [];
+
+        $pushUserRecord = function (array $row, string $fallbackId) use (&$combinedUsers, &$seenKeys) {
+            $name = trim((string) ($row['name'] ?? ($row['full_name'] ?? ($row['customer_name'] ?? ''))));
+            $email = trim((string) ($row['email'] ?? ($row['customer_email'] ?? '')));
+            $phone = trim((string) ($row['phone'] ?? ($row['customer_phone'] ?? ($row['mobile'] ?? ''))));
+            $address = trim((string) ($row['address'] ?? ($row['customer_address'] ?? '')));
+            $rawId = trim((string) ($row['id'] ?? ($row['uid'] ?? $fallbackId)));
+
+            if ($name === '' && $email === '' && $phone === '') {
+                return;
+            }
+
+            $displayName = $name !== '' ? $name : ($email !== '' ? explode('@', $email)[0] : 'Customer');
+            $dedupeKey = $email !== ''
+                ? ('email:' . strtolower($email))
+                : ($phone !== ''
+                    ? ('phone:' . preg_replace('/\s+/', '', $phone))
+                    : ('name:' . strtolower($displayName) . ':' . $rawId));
+
+            if (isset($seenKeys[$dedupeKey])) {
+                // បំពេញព័ត៌មានដែលខ្វះប្រសិនបើមាន record ដូចគ្នាពី node ផ្សេង
+                $existingIdx = $seenKeys[$dedupeKey];
+                if ($combinedUsers[$existingIdx]['phone'] === '-' && $phone !== '') {
+                    $combinedUsers[$existingIdx]['phone'] = $phone;
+                }
+                if ($combinedUsers[$existingIdx]['address'] === '-' && $address !== '') {
+                    $combinedUsers[$existingIdx]['address'] = $address;
+                }
+                if (empty($combinedUsers[$existingIdx]['created_at']) && !empty($row['created_at'])) {
+                    $combinedUsers[$existingIdx]['created_at'] = $row['created_at'];
+                }
+                return;
+            }
+
+            $seenKeys[$dedupeKey] = count($combinedUsers);
+            $combinedUsers[] = [
+                'id'         => $rawId !== '' ? $rawId : (string) (count($combinedUsers) + 1),
+                'name'       => $displayName,
+                'email'      => $email !== '' ? $email : '-',
+                'phone'      => $phone !== '' ? $phone : '-',
+                'address'    => $address !== '' ? $address : '-',
+                'created_at' => $row['created_at'] ?? ($row['registered_at'] ?? ($row['joined_at'] ?? null)),
+                'updated_at' => $row['updated_at'] ?? null,
+            ];
+        };
+
+        // ប្រភពទី 1: Firebase 'customers'
+        if ($firebaseDb) {
+            try {
+                $fbCustomers = $firebaseDb->getReference('customers')->getValue();
+                if (is_array($fbCustomers)) {
+                    foreach (array_reverse($fbCustomers, true) as $k => $u) {
+                        if (is_array($u)) {
+                            $pushUserRecord($u, (string) $k);
+                        }
+                    }
+                }
             } catch (\Throwable $e) {
-                $rawUsersList = [];
+            }
+
+            // ប្រភពទី 2: Firebase 'users'
+            try {
+                $fbUsers = $firebaseDb->getReference('users')->getValue();
+                if (is_array($fbUsers)) {
+                    foreach (array_reverse($fbUsers, true) as $k => $u) {
+                        if (is_array($u)) {
+                            $role = strtolower((string) ($u['role'] ?? 'customer'));
+                            if (!in_array($role, ['admin', 'super_admin'], true)) {
+                                $pushUserRecord($u, (string) $k);
+                            }
+                        }
+                    }
+                }
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+            } catch (\Throwable $e) {
             }
         }
 
-        $rawUsers = !empty($rawUsersList)
-            ? collect($rawUsersList)
-            : (isset($customers) ? collect($customers) : collect());
+        // ប្រភពទី 3: Controller $customers (បើមាន)
+        if (isset($customers)) {
+            foreach (collect($customers) as $idx => $u) {
+                $arr = is_array($u) ? $u : (is_object($u) ? (array) $u : []);
+                if (!empty($arr)) {
+                    $pushUserRecord($arr, (string) ($arr['id'] ?? ($idx + 1)));
+                }
+            }
+        }
+
+        // ប្រភពទី 4: Laravel 'users' table (បើមានអ្នកចុះឈ្មោះក្នុង Database របស់ Laravel)
+        try {
+            if (Schema::hasTable('users')) {
+                $dbUsers = \Illuminate\Support\Facades\DB::table('users')
+                    ->orderByDesc('id')
+                    ->get();
+
+                foreach ($dbUsers as $dbU) {
+                    $role = strtolower((string) ($dbU->role ?? 'customer'));
+                    if (in_array($role, ['admin', 'super_admin'], true)) {
+                        continue;
+                    }
+                    $pushUserRecord([
+                        'id'         => $dbU->id,
+                        'name'       => $dbU->name ?? '',
+                        'email'      => $dbU->email ?? '',
+                        'phone'      => $dbU->phone ?? '',
+                        'address'    => $dbU->address ?? '',
+                        'created_at' => $dbU->created_at ?? null,
+                        'updated_at' => $dbU->updated_at ?? null,
+                    ], (string) $dbU->id);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
 
         $now = now();
         $sevenDaysAgo = $now->copy()->subDays(7);
         $thirtyDaysAgo = $now->copy()->subDays(30);
 
+<<<<<<< HEAD
         $registeredCustomers = $rawUsers->values()->map(function ($u, $idx) use ($allOrdersCollection, $sevenDaysAgo, $thirtyDaysAgo) {
             $name = trim((string) (is_array($u) ? ($u['name'] ?? 'Customer') : ($u->name ?? 'Customer'))) ?: 'Customer';
             $email = trim((string) (is_array($u) ? ($u['email'] ?? '-') : ($u->email ?? '-'))) ?: '-';
@@ -197,9 +315,17 @@
             $address = trim((string) (is_array($u) ? ($u['address'] ?? '-') : ($u->address ?? '-'))) ?: '-';
             $role = trim((string) (is_array($u) ? ($u['role'] ?? 'user') : ($u->role ?? 'user'))) ?: 'user';
             $rawId = (string) (is_array($u) ? ($u['id'] ?? ($idx + 1)) : ($u->id ?? ($idx + 1)));
+=======
+        $registeredCustomers = collect($combinedUsers)->values()->map(function ($u, $idx) use ($allOrdersCollection, $sevenDaysAgo, $thirtyDaysAgo) {
+            $name = (string) ($u['name'] ?? 'Customer');
+            $email = (string) ($u['email'] ?? '-');
+            $phone = (string) ($u['phone'] ?? '-');
+            $address = (string) ($u['address'] ?? '-');
+            $rawId = (string) ($u['id'] ?? ($idx + 1));
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
 
-            $rawCreated = is_array($u) ? ($u['created_at'] ?? null) : ($u->created_at ?? null);
-            $rawUpdated = is_array($u) ? ($u['updated_at'] ?? null) : ($u->updated_at ?? null);
+            $rawCreated = $u['created_at'] ?? null;
+            $rawUpdated = $u['updated_at'] ?? null;
 
             try {
                 $createdAtObj = $rawCreated ? Carbon::parse((string) $rawCreated) : null;
@@ -215,9 +341,13 @@
 
             $userOrders = $allOrdersCollection->filter(function ($o) use ($name, $email) {
                 $oName = strtolower(trim((string) ($o['customer_name'] ?? '')));
-                $uName = strtolower(trim((string) $name));
+                $uName = strtolower(trim($name));
                 $oEmail = strtolower(trim((string) ($o['customer_email'] ?? '')));
+<<<<<<< HEAD
                 $uEmail = strtolower(trim((string) $email));
+=======
+                $uEmail = strtolower(trim($email));
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                 return ($uName !== '' && $oName === $uName)
                     || ($uEmail !== '' && $uEmail !== '-' && $oEmail !== '' && $oEmail === $uEmail);
             });
@@ -235,6 +365,19 @@
             $totalOrdersCount = count($ordersList);
             $totalSpent = round($userOrders->sum(fn ($o) => (float) $o['total']), 2);
 
+            if ($phone === '-' && $userOrders->isNotEmpty()) {
+                $foundPhone = trim((string) ($userOrders->first()['customer_phone'] ?? ''));
+                if ($foundPhone !== '') {
+                    $phone = $foundPhone;
+                }
+            }
+            if ($address === '-' && $userOrders->isNotEmpty()) {
+                $foundAddr = trim((string) ($userOrders->first()['customer_addr'] ?? ''));
+                if ($foundAddr !== '') {
+                    $address = $foundAddr;
+                }
+            }
+
             $recentOrder = $userOrders->first(function ($o) use ($sevenDaysAgo) {
                 return !empty($o['created_at_obj']) && $o['created_at_obj']->gte($sevenDaysAgo);
             });
@@ -245,17 +388,30 @@
 
             $isNewSignup = $createdAtObj ? $createdAtObj->gte($thirtyDaysAgo) : true;
 
+<<<<<<< HEAD
             $parts = preg_split('/\s+/', $name);
+=======
+            $parts = preg_split('/\s+/', trim($name));
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
             $initials = strtoupper(
                 mb_substr($parts[0] ?? 'C', 0, 1) .
                 (isset($parts[1]) ? mb_substr($parts[1], 0, 1) : mb_substr($parts[0] ?? 'U', 1, 1))
             );
 
+<<<<<<< HEAD
             $shortId = strlen($rawId) > 6 ? strtoupper(substr($rawId, -6)) : str_pad($rawId, 3, '0', STR_PAD_LEFT);
 
             return [
                 'id'           => $rawId,
                 'code'         => '#CUS-' . $shortId,
+=======
+            $safeNum = preg_replace('/[^0-9]/', '', $rawId);
+            $codeId = $safeNum !== '' ? str_pad($safeNum, 3, '0', STR_PAD_LEFT) : str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT);
+
+            return [
+                'id'           => $rawId,
+                'code'         => '#CUS-' . $codeId,
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                 'name'         => $name,
                 'email'        => $email,
                 'phone'        => $phone,
@@ -441,7 +597,7 @@
                         <span id="statTotalCustomers" class="text-2xl font-extrabold text-slate-900">{{ number_format($totalCustomersCount) }}</span>
                         <span class="bg-emerald-50 text-emerald-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">↗ Registered</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 font-medium">Registered accounts in Firebase</p>
+                    <p class="text-[11px] text-slate-400 font-medium">Registered accounts in Firebase & DB</p>
                 </div>
 
                 <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-card flex flex-col justify-between gap-4">
@@ -511,15 +667,22 @@
                             </tr>
                         </thead>
                         <tbody id="customersTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+<<<<<<< HEAD
                             @forelse($registeredCustomers as $idx => $c)
                                 @php
                                     $avatarClasses = [
+=======
+                            @forelse($registeredCustomers as $idx => $cust)
+                                @php
+                                    $avatarPalette = [
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                                         'bg-indigo-100 text-indigo-700',
                                         'bg-rose-100 text-rose-600',
                                         'bg-amber-100 text-amber-700',
                                         'bg-emerald-100 text-emerald-700',
                                         'bg-sky-100 text-sky-700',
                                     ];
+<<<<<<< HEAD
                                     $avClass = $avatarClasses[$idx % count($avatarClasses)];
                                     $badgeClass = ($c['orders_count'] ?? 0) > 0
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -544,6 +707,32 @@
                                         </span>
                                     </td>
                                     <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $c['joined_date'] }}</td>
+=======
+                                    $avCls = $avatarPalette[$idx % count($avatarPalette)];
+                                    $ordBadge = ($cust['orders_count'] ?? 0) > 0
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                        : 'bg-amber-50 text-amber-700 border-amber-200/80';
+                                @endphp
+                                <tr class="ssr-customer-row hover:bg-slate-50/70 transition {{ $idx >= 5 ? 'hidden' : '' }}">
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full {{ $avCls }} font-extrabold text-xs flex items-center justify-center shrink-0">
+                                                {{ $cust['initials'] }}
+                                            </div>
+                                            <div>
+                                                <p class="font-extrabold text-slate-900 text-xs">{{ $cust['name'] }}</p>
+                                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">ID: {{ $cust['code'] }}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $cust['email'] }}</td>
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        <span class="inline-flex items-center {{ $ordBadge }} border font-extrabold text-[11px] px-3 py-1 rounded-full">
+                                            {{ $cust['orders_count'] }} {{ ($cust['orders_count'] ?? 0) === 1 ? 'Order' : 'Orders' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $cust['joined_date'] }}</td>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                                     <td class="py-4 px-6 whitespace-nowrap text-right">
                                         <button type="button" data-idx="{{ $idx }}" class="view-customer-btn px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-[#4F46E5] text-slate-700 font-bold text-xs transition">
                                             View
@@ -552,9 +741,13 @@
                                 </tr>
                             @empty
                                 <tr>
+<<<<<<< HEAD
                                     <td colspan="5" class="py-12 px-6 text-center text-slate-400">
                                         No registered customer accounts found.
                                     </td>
+=======
+                                    <td colspan="5" class="py-12 px-6 text-center text-slate-400">No registered customer accounts found.</td>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                                 </tr>
                             @endforelse
                         </tbody>
@@ -562,7 +755,13 @@
                 </div>
 
                 <div class="px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-medium">
+<<<<<<< HEAD
                     <span id="customersResultSummary">Showing {{ min(5, $totalCustomersCount) }} of {{ $totalCustomersCount }} results</span>
+=======
+                    <span id="customersResultSummary">
+                        Showing {{ $totalCustomersCount > 0 ? 1 : 0 }} to {{ min(5, $totalCustomersCount) }} of {{ $totalCustomersCount }} results
+                    </span>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
                     <div id="customersPagination" class="flex items-center gap-1.5"></div>
                 </div>
             </section>
@@ -602,7 +801,15 @@
             mobileSidebarBackdrop?.classList.add('hidden');
         });
 
-        const REGISTERED_CUSTOMERS = @json($registeredCustomers);
+        let REGISTERED_CUSTOMERS = [];
+        try {
+            const rawData = @json($registeredCustomers);
+            REGISTERED_CUSTOMERS = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
+        } catch (err) {
+            console.error('Failed to parse REGISTERED_CUSTOMERS:', err);
+            REGISTERED_CUSTOMERS = [];
+        }
+
         const PAGE_SIZE = 5;
         let currentPage = 1;
         let searchQuery = '';
@@ -615,6 +822,14 @@
             'bg-sky-100 text-sky-700',
         ];
 
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"');
+        }
+
         function getFilteredCustomers() {
             const list = Array.isArray(REGISTERED_CUSTOMERS) ? REGISTERED_CUSTOMERS : [];
             const q = searchQuery.trim().toLowerCase();
@@ -623,9 +838,46 @@
             return list.filter((c) =>
                 String(c.name || '').toLowerCase().includes(q) ||
                 String(c.email || '').toLowerCase().includes(q) ||
+                String(c.phone || '').toLowerCase().includes(q) ||
                 String(c.code || '').toLowerCase().includes(q) ||
                 String(c.id || '').toLowerCase().includes(q)
             );
+        }
+
+        function openCustomerModal(cust) {
+            if (!cust) return;
+            document.getElementById('modalCustomerName').textContent = cust.name || 'Customer';
+            document.getElementById('modalCustomerCode').textContent = `ID: ${cust.code || '-'} • Joined ${cust.joined_date || '-'}`;
+
+            const ordersHtml = Array.isArray(cust.orders) && cust.orders.length > 0
+                ? cust.orders.map((ord) => `
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-extrabold text-[#4F46E5] text-xs">${escapeHtml(ord.order_code)}</p>
+                            <p class="text-[11px] text-slate-700 font-semibold mt-0.5">${escapeHtml(ord.items)}</p>
+                            <p class="text-[10px] text-slate-400">${escapeHtml(ord.date)} • ${escapeHtml(ord.status)}</p>
+                        </div>
+                        <span class="font-extrabold text-slate-900 text-xs shrink-0">$${Number(ord.total || 0).toFixed(2)}</span>
+                    </div>
+                `).join('')
+                : `<p class="text-xs text-slate-400 bg-slate-50 rounded-2xl p-4 text-center">No orders placed yet.</p>`;
+
+            document.getElementById('modalCustomerBody').innerHTML = `
+                <div class="space-y-1.5 pb-2 border-b border-slate-100">
+                    <p><span class="text-slate-400 font-semibold">Email:</span> <strong class="text-slate-900">${escapeHtml(cust.email)}</strong></p>
+                    <p><span class="text-slate-400 font-semibold">Phone:</span> <strong class="text-slate-900">${escapeHtml(cust.phone)}</strong></p>
+                    <p><span class="text-slate-400 font-semibold">Address:</span> <strong class="text-slate-900">${escapeHtml(cust.address)}</strong></p>
+                    <p><span class="text-slate-400 font-semibold">Total Spent:</span> <strong class="text-emerald-600 text-sm">$${Number(cust.total_spent || 0).toFixed(2)}</strong> (${Number(cust.orders_count || 0)} order(s))</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Order History (${Number(cust.orders_count || 0)})</p>
+                    ${ordersHtml}
+                </div>
+            `;
+
+            const modal = document.getElementById('customerDetailModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
         }
 
         function renderPagination(totalPages) {
@@ -705,8 +957,10 @@
             }
 
             tbody.innerHTML = pageItems.map((c, idx) => {
-                const avatarStyle = AVATAR_STYLES[(startIdx + idx) % AVATAR_STYLES.length];
-                const ordersBadgeClass = c.orders_count > 0
+                const absIdx = startIdx + idx;
+                const avatarStyle = AVATAR_STYLES[absIdx % AVATAR_STYLES.length];
+                const ordCount = Number(c.orders_count || 0);
+                const ordersBadgeClass = ordCount > 0
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                     : 'bg-amber-50 text-amber-700 border-amber-200/80';
 
@@ -715,27 +969,27 @@
                         <td class="py-4 px-6 whitespace-nowrap">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-full ${avatarStyle} font-extrabold text-xs flex items-center justify-center shrink-0">
-                                    ${c.initials}
+                                    ${escapeHtml(c.initials || 'CU')}
                                 </div>
                                 <div>
-                                    <p class="font-extrabold text-slate-900 text-xs">${c.name}</p>
-                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">ID: ${c.code}</p>
+                                    <p class="font-extrabold text-slate-900 text-xs">${escapeHtml(c.name)}</p>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">ID: ${escapeHtml(c.code)}</p>
                                 </div>
                             </div>
                         </td>
                         <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">
-                            ${c.email}
+                            ${escapeHtml(c.email)}
                         </td>
                         <td class="py-4 px-6 whitespace-nowrap">
                             <span class="inline-flex items-center ${ordersBadgeClass} border font-extrabold text-[11px] px-3 py-1 rounded-full">
-                                ${c.orders_count} ${c.orders_count === 1 ? 'Order' : 'Orders'}
+                                ${ordCount} ${ordCount === 1 ? 'Order' : 'Orders'}
                             </span>
                         </td>
                         <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">
-                            ${c.joined_date}
+                            ${escapeHtml(c.joined_date)}
                         </td>
                         <td class="py-4 px-6 whitespace-nowrap text-right">
-                            <button type="button" data-idx="${startIdx + idx}" class="view-customer-btn px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-[#4F46E5] text-slate-700 font-bold text-xs transition">
+                            <button type="button" data-idx="${absIdx}" class="view-customer-btn px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-[#4F46E5] text-slate-700 font-bold text-xs transition">
                                 View
                             </button>
                         </td>
@@ -746,41 +1000,7 @@
             tbody.querySelectorAll('.view-customer-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const i = Number(btn.getAttribute('data-idx'));
-                    const cust = filtered[i];
-                    if (!cust) return;
-
-                    document.getElementById('modalCustomerName').textContent = cust.name;
-                    document.getElementById('modalCustomerCode').textContent = `ID: ${cust.code} • Joined ${cust.joined_date}`;
-
-                    const ordersHtml = Array.isArray(cust.orders) && cust.orders.length > 0
-                        ? cust.orders.map((ord) => `
-                            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between gap-2">
-                                <div>
-                                    <p class="font-extrabold text-[#4F46E5] text-xs">${ord.order_code}</p>
-                                    <p class="text-[11px] text-slate-700 font-semibold mt-0.5">${ord.items}</p>
-                                    <p class="text-[10px] text-slate-400">${ord.date} • ${ord.status}</p>
-                                </div>
-                                <span class="font-extrabold text-slate-900 text-xs shrink-0">$${Number(ord.total).toFixed(2)}</span>
-                            </div>
-                        `).join('')
-                        : `<p class="text-xs text-slate-400 bg-slate-50 rounded-2xl p-4 text-center">No orders placed yet.</p>`;
-
-                    document.getElementById('modalCustomerBody').innerHTML = `
-                        <div class="space-y-1.5 pb-2 border-b border-slate-100">
-                            <p><span class="text-slate-400 font-semibold">Email:</span> <strong class="text-slate-900">${cust.email}</strong></p>
-                            <p><span class="text-slate-400 font-semibold">Phone:</span> <strong class="text-slate-900">${cust.phone}</strong></p>
-                            <p><span class="text-slate-400 font-semibold">Address:</span> <strong class="text-slate-900">${cust.address}</strong></p>
-                            <p><span class="text-slate-400 font-semibold">Total Spent:</span> <strong class="text-emerald-600 text-sm">$${Number(cust.total_spent).toFixed(2)}</strong> (${cust.orders_count} order(s))</p>
-                        </div>
-                        <div class="space-y-2">
-                            <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Order History (${cust.orders_count})</p>
-                            ${ordersHtml}
-                        </div>
-                    `;
-
-                    const modal = document.getElementById('customerDetailModal');
-                    modal?.classList.remove('hidden');
-                    modal?.classList.add('flex');
+                    openCustomerModal(filtered[i]);
                 });
             });
         }
@@ -793,12 +1013,13 @@
 
         document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
             const list = getFilteredCustomers();
-            const headers = ['ID', 'Customer Name', 'Email Address', 'Total Orders', 'Total Spent ($)', 'Joined Date'];
+            const headers = ['ID', 'Customer Name', 'Email Address', 'Phone', 'Total Orders', 'Total Spent ($)', 'Joined Date'];
             const rows = list.map((c) => [
                 c.code,
                 `"${String(c.name || '').replace(/"/g, '""')}"`,
                 `"${String(c.email || '').replace(/"/g, '""')}"`,
-                c.orders_count,
+                `"${String(c.phone || '').replace(/"/g, '""')}"`,
+                Number(c.orders_count || 0),
                 Number(c.total_spent || 0).toFixed(2),
                 `"${String(c.joined_date || '').replace(/"/g, '""')}"`,
             ].join(','));

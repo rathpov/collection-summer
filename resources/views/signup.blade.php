@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,800;1,900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -40,7 +40,7 @@
 
     <!-- Signup Card Container -->
     <div class="bg-white rounded-[2.5rem] p-8 sm:p-10 max-w-md w-full relative shadow-2xl border border-gray-100">
-        
+
         <!-- Header -->
         <div class="mb-8 text-center">
             <a href="{{ route('home') }}" class="text-2xl font-serif italic font-extrabold tracking-tight text-gray-900 inline-flex items-center gap-1.5 mb-2">
@@ -55,8 +55,15 @@
         @if ($errors->any())
             <div class="mb-4 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl p-3 space-y-1">
                 @foreach ($errors->all() as $error)
-                    <p>{{ $error }}</p>
+                    <p><i class="fa-solid fa-circle-exclamation mr-1"></i>{{ $error }}</p>
                 @endforeach
+            </div>
+        @endif
+
+        <!-- Error Session Message -->
+        @if (session('error'))
+            <div class="mb-4 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl p-3">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i>{{ session('error') }}
             </div>
         @endif
 
@@ -70,20 +77,29 @@
         <!-- Signup Form -->
         <form action="{{ route('signup.store') }}" method="POST" class="space-y-4">
             @csrf
-            
+
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">FULL NAME</label>
-                <input type="text" name="name" value="{{ old('name') }}" required placeholder="Pov Ratha" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
+                <label for="signupName" class="block text-xs font-bold text-gray-700 mb-1">FULL NAME</label>
+                <input id="signupName" type="text" name="name" value="{{ old('name') }}" required autocomplete="name" placeholder="Pov Ratha"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">EMAIL ADDRESS</label>
-                <input type="email" name="email" value="{{ old('email') }}" required placeholder="povmeala3@gmail.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
+                <label for="signupEmail" class="block text-xs font-bold text-gray-700 mb-1">EMAIL ADDRESS</label>
+                <input id="signupEmail" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="povmeala3@gmail.com"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">PASSWORD</label>
-                <input type="password" name="password" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
+                <label for="signupPassword" class="block text-xs font-bold text-gray-700 mb-1">PASSWORD</label>
+                <div class="relative">
+                    <input id="signupPassword" type="password" name="password" required autocomplete="new-password" placeholder="••••••••"
+                        class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 pr-10 text-xs outline-none focus:ring-2 focus:ring-brand-blue transition">
+                    <button type="button" id="toggleSignupPass" aria-label="Toggle password visibility"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
             </div>
 
             <button type="submit" class="w-full py-3.5 bg-brand-red text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-lg hover:bg-red-600 transition">
@@ -94,15 +110,28 @@
         <!-- Footer Links -->
         <div class="mt-6 text-center space-y-2">
             <p class="text-xs text-gray-500">
-                Already have an account? 
+                Already have an account?
                 <a href="{{ route('login') }}" class="text-brand-blue font-bold hover:underline">Sign In</a>
             </p>
             <div>
-                <a href="{{ route('home') }}" class="text-xs text-gray-400 hover:text-gray-600 transition">&larr; Back to Home</a>
+                <a href="{{ route('home') }}" class="text-xs text-gray-400 hover:text-gray-600 transition">← Back to Home</a>
             </div>
         </div>
 
     </div>
 
+    <script>
+        document.getElementById('toggleSignupPass')?.addEventListener('click', function () {
+            const input = document.getElementById('signupPassword');
+            const icon = this.querySelector('i');
+            if (!input) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            if (icon) {
+                icon.classList.toggle('fa-eye', !isPass);
+                icon.classList.toggle('fa-eye-slash', isPass);
+            }
+        });
+    </script>
 </body>
 </html>

@@ -15,16 +15,35 @@ use Kreait\Firebase\Contract\Database;
 |--------------------------------------------------------------------------
 */
 
-// Helper ពិនិត្យស្ថានភាព Login តាម Session (មិនបង្ខំ SQL Auth guard)
-$isUserSessionLoggedIn = function (): bool {
+const STRICT_ADMIN_EMAIL = 'admin@gmail.com';
+const STRICT_ADMIN_PASSWORD = '123456789';
+
+$isStrictAdminEmail = function (?string $email): bool {
+    return strtolower(trim((string) $email)) === STRICT_ADMIN_EMAIL;
+};
+
+$isAdminLoggedIn = function () use ($isStrictAdminEmail): bool {
+    return (bool) session('admin_logged_in')
+        && session('user_role') === 'admin'
+        && $isStrictAdminEmail(session('user_email'));
+};
+
+$isUserSessionLoggedIn = function () use ($isAdminLoggedIn): bool {
+    if ($isAdminLoggedIn()) {
+        return false;
+    }
+
     return session()->has('user_id')
         || session()->has('user_email')
-        || session()->has('user_name')
-        || (bool) session('admin_logged_in');
+        || session()->has('user_name');
+};
+
+$isAnySessionLoggedIn = function () use ($isAdminLoggedIn, $isUserSessionLoggedIn): bool {
+    return $isAdminLoggedIn() || $isUserSessionLoggedIn();
 };
 
 // Helper ទាញ User ពី Session / Firebase (ឬ SQL បើមាន)
-$resolveCurrentUser = function (Database $database) {
+$resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
     $email = strtolower(trim((string) session('user_email', '')));
     $userId = session('user_id');
 
@@ -33,6 +52,7 @@ $resolveCurrentUser = function (Database $database) {
             if (Schema::hasTable('users')) {
                 $sqlUser = User::where('email', $email)->first();
                 if ($sqlUser) {
+                    $sqlUser->role = $isStrictAdminEmail($sqlUser->email) ? 'admin' : 'user';
                     return $sqlUser;
                 }
             }
@@ -52,6 +72,7 @@ $resolveCurrentUser = function (Database $database) {
                         $rowId = (string) ($row['id'] ?? $key);
                         if ($rowEmail === $email || ($userId !== null && $rowId === (string) $userId)) {
                             $row['id'] = $row['id'] ?? $key;
+                            $row['role'] = $isStrictAdminEmail($rowEmail) ? 'admin' : 'user';
                             return (object) $row;
                         }
                     }
@@ -67,7 +88,7 @@ $resolveCurrentUser = function (Database $database) {
             'id'     => $userId ?? 'session-user',
             'name'   => (string) session('user_name'),
             'email'  => $email,
-            'role'   => (string) session('user_role', 'user'),
+            'role'   => $isStrictAdminEmail($email) ? 'admin' : 'user',
             'avatar' => session('user_avatar'),
         ];
     }
@@ -211,7 +232,7 @@ $getFirebaseOrdersList = function (Database $database): array {
 };
 
 // Helper ទាញ Customers / Users ពី Firebase Realtime Database
-$getFirebaseCustomersList = function (Database $database): array {
+$getFirebaseCustomersList = function (Database $database) use ($isStrictAdminEmail): array {
     $fbCustomers = $database->getReference('customers')->getValue();
     $fbUsers = $database->getReference('users')->getValue();
 
@@ -224,13 +245,14 @@ $getFirebaseCustomersList = function (Database $database): array {
         if (!is_array($u)) {
             continue;
         }
+        $uEmail = strtolower(trim((string) ($u['email'] ?? '')));
         $items[] = [
             'id'         => $u['id'] ?? $key,
             'name'       => (string) ($u['name'] ?? 'Customer'),
-            'email'      => (string) ($u['email'] ?? '-'),
+            'email'      => $uEmail !== '' ? $uEmail : '-',
             'phone'      => (string) ($u['phone'] ?? '-'),
             'address'    => (string) ($u['address'] ?? '-'),
-            'role'       => (string) ($u['role'] ?? 'user'),
+            'role'       => $isStrictAdminEmail($uEmail) ? 'admin' : 'user',
             'created_at' => (string) ($u['created_at'] ?? now()->toDateTimeString()),
             'updated_at' => (string) ($u['updated_at'] ?? ($u['created_at'] ?? now()->toDateTimeString())),
         ];
@@ -239,20 +261,17 @@ $getFirebaseCustomersList = function (Database $database): array {
     return array_reverse($items);
 };
 
-// Helper function សម្រាប់ផ្ទៀងផ្ទាត់ Admin Login
+// Helper function សម្រាប់ផ្ទៀងផ្ទាត់ Admin Login (តែ admin@gmail.com + 123456789 ប៉ុណ្ណោះ)
 $handleAdminLogin = function (string $email, string $password, Database $database): bool {
-    $email = strtolower(trim($email));
+    $normalizedEmail = strtolower(trim($email));
 
-    if ($email === 'admin@gmail.com' && ($password === '123456789' || $password === '12345678')) {
-        session([
-            'admin_logged_in' => true,
-            'user_role'       => 'admin',
-            'user_email'      => $email,
-            'user_name'       => 'Admin',
-        ]);
-
-        return true;
+    if ($normalizedEmail !== STRICT_ADMIN_EMAIL || $password !== STRICT_ADMIN_PASSWORD) {
+        return false;
     }
+
+    $adminId = 'strict-admin';
+    $adminName = 'Admin';
+    $adminAvatar = null;
 
     foreach (['customers', 'users'] as $node) {
         try {
@@ -263,19 +282,13 @@ $handleAdminLogin = function (string $email, string $password, Database $databas
                         continue;
                     }
                     $uEmail = strtolower(trim((string) ($u['email'] ?? '')));
-                    $uHash = (string) ($u['password'] ?? '');
-                    $isAdmin = $uEmail === 'admin@gmail.com' || (($u['role'] ?? null) === 'admin');
-                    if ($uEmail === $email && $uHash !== '' && Hash::check($password, $uHash) && $isAdmin) {
-                        session([
-                            'admin_logged_in' => true,
-                            'user_role'       => 'admin',
-                            'user_id'         => $u['id'] ?? $key,
-                            'user_email'      => $uEmail,
-                            'user_name'       => (string) ($u['name'] ?? 'Admin'),
-                            'user_avatar'     => $u['avatar'] ?? null,
-                        ]);
-
-                        return true;
+                    if ($uEmail === STRICT_ADMIN_EMAIL) {
+                        $adminId = $u['id'] ?? $key;
+                        $adminName = (string) ($u['name'] ?? 'Admin');
+                        $adminAvatar = $u['avatar'] ?? null;
+                        $database->getReference("{$node}/{$key}")->update(['role' => 'admin']);
+                    } elseif (($u['role'] ?? null) === 'admin') {
+                        $database->getReference("{$node}/{$key}")->update(['role' => 'user']);
                     }
                 }
             }
@@ -286,29 +299,29 @@ $handleAdminLogin = function (string $email, string $password, Database $databas
 
     try {
         if (Schema::hasTable('users')) {
-            $user = User::where('email', $email)->first();
-            if ($user && Hash::check($password, $user->password) && (
-                $email === 'admin@gmail.com' ||
-                ($user->role ?? null) === 'admin' ||
-                !empty($user->is_admin)
-            )) {
-                session([
-                    'admin_logged_in' => true,
-                    'user_role'       => 'admin',
-                    'user_id'         => $user->id,
-                    'user_email'      => $user->email,
-                    'user_name'       => $user->name,
-                    'user_avatar'     => $user->avatar ? asset('storage/' . $user->avatar) : null,
-                ]);
-
-                return true;
+            User::where('email', '!=', STRICT_ADMIN_EMAIL)->where('role', 'admin')->update(['role' => 'user']);
+            $sqlAdmin = User::where('email', STRICT_ADMIN_EMAIL)->first();
+            if ($sqlAdmin) {
+                $sqlAdmin->update(['role' => 'admin']);
+                $adminId = $sqlAdmin->id;
+                $adminName = $sqlAdmin->name;
+                $adminAvatar = $sqlAdmin->avatar ? asset('storage/' . $sqlAdmin->avatar) : null;
             }
         }
     } catch (\Throwable $e) {
         // មិនប្រើ SQL ពេលគ្មាន database
     }
 
-    return false;
+    session([
+        'admin_logged_in' => true,
+        'user_role'       => 'admin',
+        'user_id'         => $adminId,
+        'user_email'      => STRICT_ADMIN_EMAIL,
+        'user_name'       => $adminName,
+        'user_avatar'     => $adminAvatar,
+    ]);
+
+    return true;
 };
 
 // ==========================================
@@ -350,7 +363,7 @@ Route::get('/login', function () {
     return view('login');
 })->name('login');
 
-Route::post('/login', function (Request $request, Database $database) use ($handleAdminLogin) {
+Route::post('/login', function (Request $request, Database $database) use ($handleAdminLogin, $isStrictAdminEmail) {
     $credentials = $request->validate([
         'email'    => ['required', 'email'],
         'password' => ['required', 'string'],
@@ -359,11 +372,13 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
     $email = strtolower(trim($credentials['email']));
     $password = $credentials['password'];
 
+    // ពិនិត្យ Admin តែមួយគត់ (admin@gmail.com / 123456789)
     if ($handleAdminLogin($email, $password, $database)) {
+        $request->session()->regenerate();
         return redirect()->route('admin.dashboard');
     }
 
-    // ពិនិត្យក្នុង Firebase node 'customers' / 'users'
+    // ពិនិត្យក្នុង Firebase node 'customers' / 'users' (កំណត់ជា 'user' ជានិច្ច)
     $fbUsers = $database->getReference('customers')->getValue();
     if (!is_array($fbUsers) || empty($fbUsers)) {
         $fbUsers = $database->getReference('users')->getValue() ?? [];
@@ -375,15 +390,18 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
                 continue;
             }
             $uEmail = strtolower(trim((string) ($u['email'] ?? '')));
+            if ($isStrictAdminEmail($uEmail)) {
+                continue;
+            }
             $uHash = (string) ($u['password'] ?? '');
             if ($uEmail === $email && $uHash !== '' && Hash::check($password, $uHash)) {
                 $userId = $u['id'] ?? $key;
                 $userName = (string) ($u['name'] ?? 'Customer');
-                $role = (string) ($u['role'] ?? 'user');
 
+                $request->session()->regenerate();
                 session([
-                    'admin_logged_in' => $role === 'admin',
-                    'user_role'       => $role,
+                    'admin_logged_in' => false,
+                    'user_role'       => 'user',
                     'user_id'         => $userId,
                     'user_email'      => $uEmail,
                     'user_name'       => $userName,
@@ -395,10 +413,16 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
         }
     }
 
+    // ពិនិត្យក្នុង SQL users (កំណត់ជា 'user' ជានិច្ច ក្រៅពី admin@gmail.com)
     try {
         if (Schema::hasTable('users')) {
             $user = User::where('email', $email)->first();
-            if ($user && Hash::check($password, $user->password)) {
+            if ($user && !$isStrictAdminEmail($user->email) && Hash::check($password, $user->password)) {
+                if (($user->role ?? 'user') !== 'user') {
+                    $user->update(['role' => 'user']);
+                }
+
+                $request->session()->regenerate();
                 session([
                     'admin_logged_in' => false,
                     'user_role'       => 'user',
@@ -427,6 +451,7 @@ Route::post('/admin/login-process', function (Request $request, Database $databa
     ]);
 
     if ($handleAdminLogin($credentials['email'], $credentials['password'], $database)) {
+        $request->session()->regenerate();
         return redirect()->route('admin.dashboard');
     }
 
@@ -439,7 +464,7 @@ Route::get('/signup', function () {
     return view('signup');
 })->name('signup');
 
-Route::post('/signup', function (Request $request, Database $database) {
+Route::post('/signup', function (Request $request, Database $database) use ($isStrictAdminEmail) {
     $validated = $request->validate([
         'name'     => ['required', 'string', 'max:255'],
         'email'    => ['required', 'email', 'max:255'],
@@ -448,7 +473,15 @@ Route::post('/signup', function (Request $request, Database $database) {
 
     $cleanName = trim($validated['name']);
     $cleanEmail = strtolower(trim($validated['email']));
-    $assignedRole = $cleanEmail === 'admin@gmail.com' ? 'admin' : 'user';
+
+    // ក្រៅពី admin@gmail.com ទាំងអស់ត្រូវតែជា 'user' ជានិច្ច
+    if ($isStrictAdminEmail($cleanEmail)) {
+        return back()->withErrors([
+            'email' => 'This email address is reserved and cannot be registered as a new account.',
+        ])->withInput($request->except('password'));
+    }
+
+    $assignedRole = 'user';
     $hashedPassword = Hash::make($validated['password']);
 
     // ពិនិត្យ email ជាន់គ្នាក្នុង Firebase customers / users
@@ -482,8 +515,9 @@ Route::post('/signup', function (Request $request, Database $database) {
     $customerRef->set($customerPayload);
     $database->getReference("users/{$customerId}")->set($customerPayload);
 
+    $request->session()->regenerate();
     session([
-        'admin_logged_in' => $assignedRole === 'admin',
+        'admin_logged_in' => false,
         'user_role'       => $assignedRole,
         'user_id'         => $customerId,
         'user_email'      => $cleanEmail,
@@ -491,25 +525,22 @@ Route::post('/signup', function (Request $request, Database $database) {
         'user_avatar'     => null,
     ]);
 
-    if ($assignedRole === 'admin') {
-        return redirect()->route('admin.dashboard')->with('success', 'Welcome back, ' . $cleanName . '!');
-    }
-
     return redirect()->route('home')->with('success', 'Welcome, ' . $cleanName . '!');
 })->name('signup.store');
 
 Route::post('/logout', function (Request $request) {
     $request->session()->forget(['admin_logged_in', 'user_role', 'user_id', 'user_email', 'user_name', 'user_avatar']);
+    $request->session()->invalidate();
     $request->session()->regenerateToken();
 
     return redirect()->route('home');
 })->name('logout');
 
 // ==========================================
-// 2B. User My Account & Checkout Routes
+// 2B. User My Account, Wishlist Sync & Checkout Routes
 // ==========================================
-Route::get('/account', function (Database $database) use ($isUserSessionLoggedIn, $resolveCurrentUser) {
-    if (!$isUserSessionLoggedIn()) {
+Route::get('/account', function (Database $database) use ($isAnySessionLoggedIn, $resolveCurrentUser) {
+    if (!$isAnySessionLoggedIn()) {
         return redirect()->route('signup')->with('error', 'សូម Sign Up ឬ Sign In ជាមុនសិន!');
     }
 
@@ -520,8 +551,8 @@ Route::get('/account', function (Database $database) use ($isUserSessionLoggedIn
     ]);
 })->name('account');
 
-Route::post('/account/update', function (Request $request, Database $database) use ($isUserSessionLoggedIn) {
-    if (!$isUserSessionLoggedIn()) {
+Route::post('/account/update', function (Request $request, Database $database) use ($isAnySessionLoggedIn, $isStrictAdminEmail) {
+    if (!$isAnySessionLoggedIn()) {
         return redirect()->route('signup')->with('error', 'សូម Sign Up ឬ Sign In ជាមុនសិន!');
     }
 
@@ -535,6 +566,7 @@ Route::post('/account/update', function (Request $request, Database $database) u
 
     $newName = trim($validated['name']);
     $newEmail = strtolower(trim($validated['email']));
+    $isAdminAccount = $isStrictAdminEmail($currentEmail) || $isStrictAdminEmail($newEmail);
     $avatarUrl = session('user_avatar');
 
     if ($request->hasFile('avatar')) {
@@ -554,6 +586,7 @@ Route::post('/account/update', function (Request $request, Database $database) u
                     $updateData = [
                         'name'       => $newName,
                         'email'      => $newEmail,
+                        'role'       => $isStrictAdminEmail($uEmail) ? 'admin' : 'user',
                         'updated_at' => now()->toDateTimeString(),
                     ];
                     if (!empty($validated['password'])) {
@@ -569,16 +602,115 @@ Route::post('/account/update', function (Request $request, Database $database) u
     }
 
     session([
-        'user_name'   => $newName,
-        'user_email'  => $newEmail,
-        'user_avatar' => $avatarUrl,
+        'admin_logged_in' => $isAdminAccount,
+        'user_role'       => $isAdminAccount ? 'admin' : 'user',
+        'user_name'       => $newName,
+        'user_email'      => $newEmail,
+        'user_avatar'     => $avatarUrl,
     ]);
 
     return redirect()->route('account')->with('success', 'បានកែប្រែព័ត៌មានផ្ទាល់ខ្លួនដោយជោគជ័យ!');
 })->name('account.update');
 
-Route::post('/checkout', function (Request $request, Database $database) use ($isUserSessionLoggedIn) {
-    if (!$isUserSessionLoggedIn()) {
+Route::post('/wishlist/sync', function (Request $request, Database $database) {
+    $validated = $request->validate([
+        'action'      => ['nullable', 'string', 'in:toggle,remove,sync'],
+        'product_uid' => ['nullable', 'string', 'max:120'],
+        'product_id'  => ['nullable'],
+        'name'        => ['nullable', 'string', 'max:255'],
+        'category'    => ['nullable', 'string', 'max:100'],
+        'price'       => ['nullable', 'numeric', 'min:0'],
+        'image'       => ['nullable', 'string', 'max:1000'],
+        'items'       => ['nullable', 'array'],
+    ]);
+
+    $email = strtolower(trim((string) session('user_email', '')));
+    $userName = (string) session('user_name', '');
+    $actorKey = $email !== ''
+        ? preg_replace('/[^a-z0-9._-]/i', '_', $email)
+        : ('guest_' . substr(sha1($request->ip() . '|' . $request->userAgent()), 0, 12));
+
+    $actorLabel = $userName !== ''
+        ? $userName
+        : ($email !== '' ? $email : ('Guest (' . substr($actorKey, -6) . ')'));
+
+    $userWishlistRef = $database->getReference("wishlists/{$actorKey}");
+    $currentData = $userWishlistRef->getValue();
+    if (!is_array($currentData)) {
+        $currentData = [
+            'actor_key'  => $actorKey,
+            'user_name'  => $actorLabel,
+            'user_email' => $email !== '' ? $email : 'guest@local',
+            'role'       => (string) session('user_role', 'guest'),
+            'items'      => [],
+        ];
+    }
+
+    $items = is_array($currentData['items'] ?? null) ? $currentData['items'] : [];
+    $action = $validated['action'] ?? 'toggle';
+
+    if ($action === 'sync' && is_array($validated['items'] ?? null)) {
+        $items = [];
+        foreach ($validated['items'] as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $uid = (string) ($row['uid'] ?? '');
+            if ($uid === '') {
+                continue;
+            }
+            $items[$uid] = [
+                'uid'        => $uid,
+                'product_id' => $row['id'] ?? $uid,
+                'name'       => (string) ($row['name'] ?? 'Product'),
+                'category'   => strtolower(trim((string) ($row['category'] ?? 'fashion'))),
+                'price'      => is_numeric($row['price'] ?? null) ? (float) $row['price'] : 0.0,
+                'image'      => (string) ($row['image'] ?? ''),
+                'updated_at' => now()->toDateTimeString(),
+            ];
+        }
+    } else {
+        $uid = (string) ($validated['product_uid'] ?? '');
+        if ($uid !== '') {
+            if ($action === 'remove') {
+                unset($items[$uid]);
+            } else {
+                if (isset($items[$uid])) {
+                    unset($items[$uid]);
+                } else {
+                    $items[$uid] = [
+                        'uid'        => $uid,
+                        'product_id' => $validated['product_id'] ?? $uid,
+                        'name'       => (string) ($validated['name'] ?? 'Product'),
+                        'category'   => strtolower(trim((string) ($validated['category'] ?? 'fashion'))),
+                        'price'      => is_numeric($validated['price'] ?? null) ? (float) $validated['price'] : 0.0,
+                        'image'      => (string) ($validated['image'] ?? ''),
+                        'updated_at' => now()->toDateTimeString(),
+                    ];
+                }
+            }
+        }
+    }
+
+    $payload = [
+        'actor_key'  => $actorKey,
+        'user_name'  => $actorLabel,
+        'user_email' => $email !== '' ? $email : ($currentData['user_email'] ?? 'guest@local'),
+        'role'       => (string) session('user_role', 'guest'),
+        'items'      => $items,
+        'updated_at' => now()->toDateTimeString(),
+    ];
+
+    $userWishlistRef->set($payload);
+
+    return response()->json([
+        'status' => true,
+        'count'  => count($items),
+    ]);
+})->name('wishlist.sync');
+
+Route::post('/checkout', function (Request $request, Database $database) use ($isAnySessionLoggedIn) {
+    if (!$isAnySessionLoggedIn()) {
         return response()->json([
             'message' => 'សូម Sign In ឬ Sign Up account ជាមុនសិន មុនពេលធ្វើការទិញ!',
         ], 401);
@@ -698,7 +830,6 @@ Route::post('/checkout', function (Request $request, Database $database) use ($i
 
     $orderRef->set($orderPayload);
 
-    // Update phone/address របស់ customer ក្នុង Firebase node 'customers'
     if (!empty($orderPayload['customer_email'])) {
         $fbCustomers = $database->getReference('customers')->getValue() ?? [];
         if (is_array($fbCustomers)) {
@@ -723,17 +854,26 @@ Route::post('/checkout', function (Request $request, Database $database) use ($i
 })->name('checkout.store');
 
 // ==========================================
-// 3. Admin Protected Routes
+// 3. Admin Protected Routes (admin@gmail.com only)
 // ==========================================
 Route::prefix('admin')->name('admin.')->group(function () use (
+    $isAdminLoggedIn,
     $getFirebaseProductsList,
+    $getFirebaseShopProducts,
     $getFirebaseOrdersList,
-    $getFirebaseCustomersList
+    $getFirebaseCustomersList,
+    $resolveCurrentUser
 ) {
+    $denyIfNotAdmin = function () use ($isAdminLoggedIn) {
+        if (!$isAdminLoggedIn()) {
+            return redirect()->route('login')->with('error', 'សូម Login ជា Admin (admin@gmail.com) ជាមុនសិន!');
+        }
+        return null;
+    };
 
-    Route::get('/dashboard', function (Database $database) use ($getFirebaseProductsList, $getFirebaseOrdersList) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login')->with('error', 'សូម Login ជា Admin ជាមុនសិន!');
+    Route::get('/dashboard', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
@@ -742,9 +882,129 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('dashboard', compact('products', 'orders'));
     })->name('dashboard');
 
-    Route::get('/products', function (Database $database) use ($getFirebaseProductsList, $getFirebaseOrdersList) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/preview-user-view', function (Database $database) use ($denyIfNotAdmin, $getFirebaseShopProducts, $resolveCurrentUser) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
+        }
+
+        $shopData = $getFirebaseShopProducts($database);
+        $user = $resolveCurrentUser($database);
+
+        return view('welcome', [
+            'apiProducts'  => $shopData['products'],
+            'newArrivals'  => $shopData['newArrivals'],
+            'allProducts'  => $shopData['allProducts'],
+            'products'     => $shopData['products'],
+            'user'         => $user,
+            'adminPreview' => true,
+        ]);
+    })->name('preview.user');
+
+    Route::get('/wishlists', function (Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
+        }
+
+        $rawWishlists = $database->getReference('wishlists')->getValue() ?? [];
+        if (!is_array($rawWishlists)) {
+            $rawWishlists = [];
+        }
+
+        $categoryStats = [];
+        $productStats = [];
+        $customerWishlists = [];
+        $totalSavedItems = 0;
+
+        foreach ($rawWishlists as $actorKey => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $items = is_array($entry['items'] ?? null) ? $entry['items'] : [];
+            if (empty($items)) {
+                continue;
+            }
+
+            $userItems = [];
+            foreach ($items as $it) {
+                if (!is_array($it)) {
+                    continue;
+                }
+                $cat = strtolower(trim((string) ($it['category'] ?? 'fashion')));
+                if ($cat === '') {
+                    $cat = 'fashion';
+                }
+                $prodName = trim((string) ($it['name'] ?? 'Product'));
+                $prodKey = strtolower($prodName) . '|' . $cat;
+                $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0.0;
+
+                $totalSavedItems++;
+
+                if (!isset($categoryStats[$cat])) {
+                    $categoryStats[$cat] = [
+                        'category' => $cat,
+                        'count'    => 0,
+                        'users'    => [],
+                    ];
+                }
+                $categoryStats[$cat]['count']++;
+                $categoryStats[$cat]['users'][$actorKey] = true;
+
+                if (!isset($productStats[$prodKey])) {
+                    $productStats[$prodKey] = [
+                        'name'     => $prodName,
+                        'category' => $cat,
+                        'price'    => $price,
+                        'image'    => (string) ($it['image'] ?? 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200'),
+                        'count'    => 0,
+                    ];
+                }
+                $productStats[$prodKey]['count']++;
+
+                $userItems[] = [
+                    'name'       => $prodName,
+                    'category'   => $cat,
+                    'price'      => $price,
+                    'image'      => (string) ($it['image'] ?? ''),
+                    'updated_at' => (string) ($it['updated_at'] ?? ''),
+                ];
+            }
+
+            if (!empty($userItems)) {
+                $customerWishlists[] = [
+                    'user_name'   => (string) ($entry['user_name'] ?? $actorKey),
+                    'user_email'  => (string) ($entry['user_email'] ?? '-'),
+                    'items_count' => count($userItems),
+                    'items'       => $userItems,
+                    'updated_at'  => (string) ($entry['updated_at'] ?? ''),
+                ];
+            }
+        }
+
+        uasort($categoryStats, fn ($a, $b) => $b['count'] <=> $a['count']);
+        uasort($productStats, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+        $topCategories = collect($categoryStats)->map(function ($row) {
+            return (object) [
+                'category'   => $row['category'],
+                'count'      => $row['count'],
+                'user_count' => count($row['users']),
+            ];
+        })->values();
+
+        $topProducts = collect($productStats)->map(fn ($row) => (object) $row)->values();
+        $customersList = collect($customerWishlists)->map(fn ($row) => (object) $row)->values();
+
+        return view('admin.wishlists', compact(
+            'topCategories',
+            'topProducts',
+            'customersList',
+            'totalSavedItems'
+        ));
+    })->name('wishlists');
+
+    Route::get('/products', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
@@ -753,9 +1013,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.products', compact('products', 'orders'));
     })->name('products');
 
-    Route::get('/products/create', function (Database $database) use ($getFirebaseProductsList, $getFirebaseOrdersList) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/products/create', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
@@ -764,9 +1024,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.add-product', compact('products', 'orders'));
     })->name('products.create');
 
-    Route::post('/products/store', function (Request $request, Database $database) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::post('/products/store', function (Request $request, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $validated = $request->validate([
@@ -815,9 +1075,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return redirect()->route('admin.products')->with('success', 'Product added to Firebase and synced to Shop!');
     })->name('products.store');
 
-    Route::get('/orders', function (Database $database) use ($getFirebaseOrdersList) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/orders', function (Database $database) use ($denyIfNotAdmin, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
@@ -825,9 +1085,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.orders', compact('orders'));
     })->name('orders');
 
-    Route::patch('/orders/{id}/status', function (Request $request, $id, Database $database) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::patch('/orders/{id}/status', function (Request $request, $id, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $validated = $request->validate([
@@ -866,9 +1126,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return redirect()->route('admin.orders')->with('success', 'Order status updated in Firebase!');
     })->name('orders.status');
 
-    Route::get('/customers', function (Database $database) use ($getFirebaseCustomersList, $getFirebaseOrdersList) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/customers', function (Database $database) use ($denyIfNotAdmin, $getFirebaseCustomersList, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $customers = collect($getFirebaseCustomersList($database))->map(fn ($c) => (object) $c);
@@ -877,39 +1137,39 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.customers', compact('customers', 'orders'));
     })->name('customers');
 
-    Route::get('/analytics', function () {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/analytics', function () use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
         return view('admin.analytics');
     })->name('analytics');
 
-    Route::get('/marketing', function () {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/marketing', function () use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
         return view('admin.marketing');
     })->name('marketing');
 
-    Route::get('/discounts', function () {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/discounts', function () use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
         return view('admin.discounts');
     })->name('discounts');
 
-    Route::get('/settings', function () {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::get('/settings', function () use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
         return view('admin.settings');
     })->name('settings');
 
     Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 
-    Route::put('/products/{id}', function (Request $request, $id, Database $database) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::put('/products/{id}', function (Request $request, $id, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $rawProducts = $database->getReference('products')->getValue() ?? [];
@@ -983,9 +1243,9 @@ Route::prefix('admin')->name('admin.')->group(function () use (
             ->with('success', "Updated #{$targetKey} ({$name}) — " . ($finalStatus === 'active' ? "In Stock ({$stock})" : "Out of Stock"));
     })->name('products.update');
 
-    Route::delete('/products/{id}', function ($id, Database $database) {
-        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
-            return redirect()->route('login');
+    Route::delete('/products/{id}', function ($id, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
         }
 
         $rawProducts = $database->getReference('products')->getValue() ?? [];

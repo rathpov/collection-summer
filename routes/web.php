@@ -15,8 +15,12 @@ use Kreait\Firebase\Contract\Database;
 |--------------------------------------------------------------------------
 */
 
-const STRICT_ADMIN_EMAIL = 'admin@gmail.com';
-const STRICT_ADMIN_PASSWORD = '123456789';
+if (!defined('STRICT_ADMIN_EMAIL')) {
+    define('STRICT_ADMIN_EMAIL', 'admin@gmail.com');
+}
+if (!defined('STRICT_ADMIN_PASSWORD')) {
+    define('STRICT_ADMIN_PASSWORD', '123456789');
+}
 
 $isStrictAdminEmail = function (?string $email): bool {
     return strtolower(trim((string) $email)) === STRICT_ADMIN_EMAIL;

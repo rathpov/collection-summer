@@ -277,8 +277,16 @@
     <section id="all-products" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             <div>
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+                <h2 class="text-2xl font-black text-gray-900">All Products</h2>
+                
+=======
+>>>>>>> temp-fix
                 <h2 class="text-2xl font-black text-gray-900">Women's Collection</h2>
                 <p id="activeFilterSummary" class="text-xs text-gray-700 font-medium mt-1"></p>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">

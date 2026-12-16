@@ -68,7 +68,15 @@
             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120'
         );
 
+<<<<<<< HEAD
         // 1. ទាញ Orders ពី Firebase Realtime Database (ឬ DB បើមាន)
+=======
+<<<<<<< HEAD
+        // 1. ទាញ Orders ពី Firebase Realtime Database (ឬ fallback ទៅ $orders បើមាន)
+=======
+        // 1. ទាញ Orders ពី Firebase Realtime Database (ឬ DB បើមាន)
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
         $allOrdersList = [];
         if ($firebaseDb) {
             try {
@@ -107,10 +115,36 @@
             }
         }
 
+        if (empty($allOrdersList) && isset($orders)) {
+            $allOrdersList = collect($orders)->map(function ($o, $idx) {
+                $isArr = is_array($o);
+                $rawDate = $isArr ? ($o['created_at'] ?? null) : ($o->created_at ?? null);
+                try {
+                    $dt = $rawDate ? Carbon::parse((string) $rawDate) : null;
+                } catch (\Throwable $e) {
+                    $dt = null;
+                }
+                $itemsCount = (int) ($isArr ? ($o['items_count'] ?? 1) : ($o->items_count ?? 1));
+                $id = $isArr ? ($o['id'] ?? $idx) : ($o->id ?? $idx);
+
+                return [
+                    'id'             => $id,
+                    'order_code'     => ($isArr ? ($o['order_code'] ?? null) : ($o->order_code ?? null)) ?? ('#ORD' . $id),
+                    'customer_name'  => (string) (($isArr ? ($o['customer_name'] ?? '') : ($o->customer_name ?? '')) ?? ''),
+                    'customer_email' => (string) (($isArr ? ($o['customer_email'] ?? '') : ($o->customer_email ?? '')) ?? ''),
+                    'total'          => (float) (($isArr ? ($o['total'] ?? 0) : ($o->total ?? 0)) ?? 0),
+                    'status'         => (string) (($isArr ? ($o['status'] ?? 'Processing') : ($o->status ?? 'Processing')) ?? 'Processing'),
+                    'items_summary'  => (string) (($isArr ? ($o['items_summary'] ?? null) : ($o->items_summary ?? null)) ?: (max(1, $itemsCount) . ' item(s)')),
+                    'created_at_obj' => $dt,
+                    'date_label'     => $dt ? $dt->format('M d, Y') : '-',
+                ];
+            })->values()->all();
+        }
+
         $allOrdersCollection = collect($allOrdersList);
         $ordersCount = $allOrdersCollection->count();
 
-        // 2. ទាញចំនួន Products ពី Firebase Realtime Database
+        // 2. ទាញចំនួន Products ពី Firebase Realtime Database (ឬ fallback ទៅ $products)
         $productsCount = 0;
         if ($firebaseDb) {
             try {
@@ -122,7 +156,93 @@
                 $productsCount = 0;
             }
         }
+        if ($productsCount === 0 && isset($products)) {
+            $productsCount = collect($products)->count();
+        }
 
+<<<<<<< HEAD
+        // 3. ប្រមូលអតិថិជនដែលចុះឈ្មោះទាំងអស់ពីគ្រប់ប្រភព (Firebase 'customers', Firebase 'users', Laravel DB 'users', ឬ Controller $customers)
+        $combinedUsers = [];
+        $seenKeys = [];
+
+        $pushUserRecord = function (array $row, string $fallbackId) use (&$combinedUsers, &$seenKeys) {
+            $name = trim((string) ($row['name'] ?? ($row['full_name'] ?? ($row['customer_name'] ?? ''))));
+            $email = trim((string) ($row['email'] ?? ($row['customer_email'] ?? '')));
+            $phone = trim((string) ($row['phone'] ?? ($row['customer_phone'] ?? ($row['mobile'] ?? ''))));
+            $address = trim((string) ($row['address'] ?? ($row['customer_address'] ?? '')));
+            $rawId = trim((string) ($row['id'] ?? ($row['uid'] ?? $fallbackId)));
+
+            if ($name === '' && $email === '' && $phone === '') {
+                return;
+            }
+
+            $displayName = $name !== '' ? $name : ($email !== '' ? explode('@', $email)[0] : 'Customer');
+            $dedupeKey = $email !== ''
+                ? ('email:' . strtolower($email))
+                : ($phone !== ''
+                    ? ('phone:' . preg_replace('/\s+/', '', $phone))
+                    : ('name:' . strtolower($displayName) . ':' . $rawId));
+
+            if (isset($seenKeys[$dedupeKey])) {
+                // បំពេញព័ត៌មានដែលខ្វះប្រសិនបើមាន record ដូចគ្នាពី node ផ្សេង
+                $existingIdx = $seenKeys[$dedupeKey];
+                if ($combinedUsers[$existingIdx]['phone'] === '-' && $phone !== '') {
+                    $combinedUsers[$existingIdx]['phone'] = $phone;
+                }
+                if ($combinedUsers[$existingIdx]['address'] === '-' && $address !== '') {
+                    $combinedUsers[$existingIdx]['address'] = $address;
+                }
+                if (empty($combinedUsers[$existingIdx]['created_at']) && !empty($row['created_at'])) {
+                    $combinedUsers[$existingIdx]['created_at'] = $row['created_at'];
+                }
+                return;
+            }
+
+            $seenKeys[$dedupeKey] = count($combinedUsers);
+            $combinedUsers[] = [
+                'id'         => $rawId !== '' ? $rawId : (string) (count($combinedUsers) + 1),
+                'name'       => $displayName,
+                'email'      => $email !== '' ? $email : '-',
+                'phone'      => $phone !== '' ? $phone : '-',
+                'address'    => $address !== '' ? $address : '-',
+                'created_at' => $row['created_at'] ?? ($row['registered_at'] ?? ($row['joined_at'] ?? null)),
+                'updated_at' => $row['updated_at'] ?? null,
+            ];
+        };
+
+        // ប្រភពទី 1: Firebase 'customers'
+=======
+<<<<<<< HEAD
+        // 3. ទាញ Customers / Users ដែលបាន Sign Up ទាំងអស់ពី Firebase ('customers' + 'users')
+        $rawUsersList = [];
+>>>>>>> temp-fix
+        if ($firebaseDb) {
+            try {
+                $mergedRaw = [];
+                foreach (['customers', 'users'] as $node) {
+                    $snap = $firebaseDb->getReference($node)->getValue();
+                    if (is_array($snap)) {
+                        foreach ($snap as $uKey => $u) {
+                            if (!is_array($u)) {
+                                continue;
+                            }
+                            $row = $u;
+                            $row['id'] = (string) ($u['id'] ?? $uKey);
+                            $mergedRaw[] = $row;
+                        }
+                    }
+                }
+
+                // Deduplicate តាម email (បើមាន email ដូចគ្នា យកទិន្នន័យចុងក្រោយ)
+                $dedupedByEmail = [];
+                foreach ($mergedRaw as $row) {
+                    $emailKey = strtolower(trim((string) ($row['email'] ?? '')));
+                    $key = $emailKey !== '' ? $emailKey : ('id_' . $row['id']);
+                    $dedupedByEmail[$key] = $row;
+                }
+
+                $rawUsersList = array_reverse(array_values($dedupedByEmail));
+=======
         // 3. ប្រមូលអតិថិជនដែលចុះឈ្មោះទាំងអស់ពីគ្រប់ប្រភព (Firebase 'customers', Firebase 'users', Laravel DB 'users', ឬ Controller $customers)
         $combinedUsers = [];
         $seenKeys = [];
@@ -181,6 +301,7 @@
                         if (is_array($u)) {
                             $pushUserRecord($u, (string) $k);
                         }
+<<<<<<< HEAD
                     }
                 }
             } catch (\Throwable $e) {
@@ -200,6 +321,28 @@
                     }
                 }
             } catch (\Throwable $e) {
+=======
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            // ប្រភពទី 2: Firebase 'users'
+            try {
+                $fbUsers = $firebaseDb->getReference('users')->getValue();
+                if (is_array($fbUsers)) {
+                    foreach (array_reverse($fbUsers, true) as $k => $u) {
+                        if (is_array($u)) {
+                            $role = strtolower((string) ($u['role'] ?? 'customer'));
+                            if (!in_array($role, ['admin', 'super_admin'], true)) {
+                                $pushUserRecord($u, (string) $k);
+                            }
+                        }
+                    }
+                }
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+            } catch (\Throwable $e) {
+>>>>>>> temp-fix
             }
         }
 
@@ -243,12 +386,28 @@
         $sevenDaysAgo = $now->copy()->subDays(7);
         $thirtyDaysAgo = $now->copy()->subDays(30);
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+        $registeredCustomers = $rawUsers->values()->map(function ($u, $idx) use ($allOrdersCollection, $sevenDaysAgo, $thirtyDaysAgo) {
+            $name = trim((string) (is_array($u) ? ($u['name'] ?? 'Customer') : ($u->name ?? 'Customer'))) ?: 'Customer';
+            $email = trim((string) (is_array($u) ? ($u['email'] ?? '-') : ($u->email ?? '-'))) ?: '-';
+            $phone = trim((string) (is_array($u) ? ($u['phone'] ?? '-') : ($u->phone ?? '-'))) ?: '-';
+            $address = trim((string) (is_array($u) ? ($u['address'] ?? '-') : ($u->address ?? '-'))) ?: '-';
+            $role = trim((string) (is_array($u) ? ($u['role'] ?? 'user') : ($u->role ?? 'user'))) ?: 'user';
+            $rawId = (string) (is_array($u) ? ($u['id'] ?? ($idx + 1)) : ($u->id ?? ($idx + 1)));
+=======
+>>>>>>> temp-fix
         $registeredCustomers = collect($combinedUsers)->values()->map(function ($u, $idx) use ($allOrdersCollection, $sevenDaysAgo, $thirtyDaysAgo) {
             $name = (string) ($u['name'] ?? 'Customer');
             $email = (string) ($u['email'] ?? '-');
             $phone = (string) ($u['phone'] ?? '-');
             $address = (string) ($u['address'] ?? '-');
             $rawId = (string) ($u['id'] ?? ($idx + 1));
+<<<<<<< HEAD
+=======
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
 
             $rawCreated = $u['created_at'] ?? null;
             $rawUpdated = $u['updated_at'] ?? null;
@@ -269,7 +428,15 @@
                 $oName = strtolower(trim((string) ($o['customer_name'] ?? '')));
                 $uName = strtolower(trim($name));
                 $oEmail = strtolower(trim((string) ($o['customer_email'] ?? '')));
+<<<<<<< HEAD
                 $uEmail = strtolower(trim($email));
+=======
+<<<<<<< HEAD
+                $uEmail = strtolower(trim((string) $email));
+=======
+                $uEmail = strtolower(trim($email));
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                 return ($uName !== '' && $oName === $uName)
                     || ($uEmail !== '' && $uEmail !== '-' && $oEmail !== '' && $oEmail === $uEmail);
             });
@@ -308,24 +475,50 @@
                 || ($updatedAtObj && $updatedAtObj->gte($sevenDaysAgo))
                 || ($createdAtObj && $createdAtObj->gte($sevenDaysAgo));
 
-            $isNewSignup = $createdAtObj ? $createdAtObj->gte($thirtyDaysAgo) : false;
+            $isNewSignup = $createdAtObj ? $createdAtObj->gte($thirtyDaysAgo) : true;
 
+<<<<<<< HEAD
             $parts = preg_split('/\s+/', trim($name));
+=======
+<<<<<<< HEAD
+            $parts = preg_split('/\s+/', $name);
+=======
+            $parts = preg_split('/\s+/', trim($name));
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
             $initials = strtoupper(
                 mb_substr($parts[0] ?? 'C', 0, 1) .
                 (isset($parts[1]) ? mb_substr($parts[1], 0, 1) : mb_substr($parts[0] ?? 'U', 1, 1))
             );
 
+<<<<<<< HEAD
             $safeNum = preg_replace('/[^0-9]/', '', $rawId);
             $codeId = $safeNum !== '' ? str_pad($safeNum, 3, '0', STR_PAD_LEFT) : str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT);
 
             return [
                 'id'           => $rawId,
                 'code'         => '#CUS-' . $codeId,
+=======
+<<<<<<< HEAD
+            $shortId = strlen($rawId) > 6 ? strtoupper(substr($rawId, -6)) : str_pad($rawId, 3, '0', STR_PAD_LEFT);
+
+            return [
+                'id'           => $rawId,
+                'code'         => '#CUS-' . $shortId,
+=======
+            $safeNum = preg_replace('/[^0-9]/', '', $rawId);
+            $codeId = $safeNum !== '' ? str_pad($safeNum, 3, '0', STR_PAD_LEFT) : str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT);
+
+            return [
+                'id'           => $rawId,
+                'code'         => '#CUS-' . $codeId,
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                 'name'         => $name,
                 'email'        => $email,
                 'phone'        => $phone,
                 'address'      => $address,
+                'role'         => $role,
                 'initials'     => $initials ?: 'CU',
                 'orders_count' => $totalOrdersCount,
                 'total_spent'  => $totalSpent,
@@ -456,7 +649,7 @@
             </div>
 
             <div class="flex items-center gap-3 shrink-0">
-                <a href="{{ route('admin.products') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-extrabold shadow-sm shadow-indigo-500/25 transition">
+                <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-extrabold shadow-sm shadow-indigo-500/25 transition">
                     <i class="fa-solid fa-plus text-[11px]"></i>
                     <span>Add Product</span>
                 </a>
@@ -576,15 +769,56 @@
                             </tr>
                         </thead>
                         <tbody id="customersTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+<<<<<<< HEAD
                             @forelse($registeredCustomers as $idx => $cust)
                                 @php
                                     $avatarPalette = [
+=======
+<<<<<<< HEAD
+                            @forelse($registeredCustomers as $idx => $c)
+                                @php
+                                    $avatarClasses = [
+=======
+                            @forelse($registeredCustomers as $idx => $cust)
+                                @php
+                                    $avatarPalette = [
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                                         'bg-indigo-100 text-indigo-700',
                                         'bg-rose-100 text-rose-600',
                                         'bg-amber-100 text-amber-700',
                                         'bg-emerald-100 text-emerald-700',
                                         'bg-sky-100 text-sky-700',
                                     ];
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+                                    $avClass = $avatarClasses[$idx % count($avatarClasses)];
+                                    $badgeClass = ($c['orders_count'] ?? 0) > 0
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                        : 'bg-amber-50 text-amber-700 border-amber-200/80';
+                                @endphp
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full {{ $avClass }} font-extrabold text-xs flex items-center justify-center shrink-0">
+                                                {{ $c['initials'] }}
+                                            </div>
+                                            <div>
+                                                <p class="font-extrabold text-slate-900 text-xs">{{ $c['name'] }}</p>
+                                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">ID: {{ $c['code'] }}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $c['email'] }}</td>
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        <span class="inline-flex items-center {{ $badgeClass }} border font-extrabold text-[11px] px-3 py-1 rounded-full">
+                                            {{ $c['orders_count'] }} {{ $c['orders_count'] === 1 ? 'Order' : 'Orders' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $c['joined_date'] }}</td>
+=======
+>>>>>>> temp-fix
                                     $avCls = $avatarPalette[$idx % count($avatarPalette)];
                                     $ordBadge = ($cust['orders_count'] ?? 0) > 0
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -609,6 +843,10 @@
                                         </span>
                                     </td>
                                     <td class="py-4 px-6 whitespace-nowrap text-slate-600 font-medium">{{ $cust['joined_date'] }}</td>
+<<<<<<< HEAD
+=======
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                                     <td class="py-4 px-6 whitespace-nowrap text-right">
                                         <button type="button" data-idx="{{ $idx }}" class="view-customer-btn px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-[#4F46E5] text-slate-700 font-bold text-xs transition">
                                             View
@@ -617,7 +855,17 @@
                                 </tr>
                             @empty
                                 <tr>
+<<<<<<< HEAD
                                     <td colspan="5" class="py-12 px-6 text-center text-slate-400">No registered customer accounts found.</td>
+=======
+<<<<<<< HEAD
+                                    <td colspan="5" class="py-12 px-6 text-center text-slate-400">
+                                        No registered customer accounts found.
+                                    </td>
+=======
+                                    <td colspan="5" class="py-12 px-6 text-center text-slate-400">No registered customer accounts found.</td>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                                 </tr>
                             @endforelse
                         </tbody>
@@ -625,9 +873,19 @@
                 </div>
 
                 <div class="px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-medium">
+<<<<<<< HEAD
                     <span id="customersResultSummary">
                         Showing {{ $totalCustomersCount > 0 ? 1 : 0 }} to {{ min(5, $totalCustomersCount) }} of {{ $totalCustomersCount }} results
                     </span>
+=======
+<<<<<<< HEAD
+                    <span id="customersResultSummary">Showing {{ min(5, $totalCustomersCount) }} of {{ $totalCustomersCount }} results</span>
+=======
+                    <span id="customersResultSummary">
+                        Showing {{ $totalCustomersCount > 0 ? 1 : 0 }} to {{ min(5, $totalCustomersCount) }} of {{ $totalCustomersCount }} results
+                    </span>
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
                     <div id="customersPagination" class="flex items-center gap-1.5"></div>
                 </div>
             </section>

@@ -211,7 +211,7 @@
                     <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
                         <h1 class="text-4xl sm:text-6xl md:text-7xl font-serif italic font-extrabold leading-[1.1] text-white tracking-tight drop-shadow-md">
                             Summer <br class="hidden sm:inline">
-                            <span class="text-yellow-300 not-italic font-sans font-black tracking-normal underline decoration-yellow-400/60 decoration-wavy">Collection 2026</span>
+                            <span class="text-yellow-300 not-italic font-sans font-black tracking-normal underline decoration-yellow-400/60 decoration-wavy">Collection 2027</span>
                         </h1>
 
                         <p class="text-sky-100 text-base sm:text-lg max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">

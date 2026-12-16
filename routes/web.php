@@ -1,25 +1,30 @@
 <?php
 
 use App\Http\Controllers\ShopController;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Kreait\Firebase\Contract\Database;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes
+| Web Routes (Firebase Realtime Database)
 |--------------------------------------------------------------------------
 */
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+$isUserSessionLoggedIn = function (): bool {
+=======
+>>>>>>> temp-fix
 const STRICT_ADMIN_EMAIL = 'admin@gmail.com';
 const STRICT_ADMIN_PASSWORD = '123456789';
 
 $isStrictAdminEmail = function (?string $email): bool {
     return strtolower(trim((string) $email)) === STRICT_ADMIN_EMAIL;
+<<<<<<< HEAD
 };
 
 $isAdminLoggedIn = function () use ($isStrictAdminEmail): bool {
@@ -44,6 +49,40 @@ $isAnySessionLoggedIn = function () use ($isAdminLoggedIn, $isUserSessionLoggedI
 
 // Helper ទាញ User ពី Session / Firebase (ឬ SQL បើមាន)
 $resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
+=======
+};
+
+$isAdminLoggedIn = function () use ($isStrictAdminEmail): bool {
+    return (bool) session('admin_logged_in')
+        && session('user_role') === 'admin'
+        && $isStrictAdminEmail(session('user_email'));
+};
+
+$isUserSessionLoggedIn = function () use ($isAdminLoggedIn): bool {
+    if ($isAdminLoggedIn()) {
+        return false;
+    }
+
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+    return session()->has('user_id')
+        || session()->has('user_email')
+        || session()->has('user_name');
+};
+
+$isAnySessionLoggedIn = function () use ($isAdminLoggedIn, $isUserSessionLoggedIn): bool {
+    return $isAdminLoggedIn() || $isUserSessionLoggedIn();
+};
+
+<<<<<<< HEAD
+$resolveCurrentUser = function (Database $database) {
+>>>>>>> temp-fix
+    $email = strtolower(trim((string) session('user_email', '')));
+    $userId = session('user_id');
+
+    if ($email !== '' || $userId !== null) {
+=======
+// Helper ទាញ User ពី Session / Firebase (ឬ SQL បើមាន)
+$resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
     $email = strtolower(trim((string) session('user_email', '')));
     $userId = session('user_id');
 
@@ -60,6 +99,7 @@ $resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
             // មិនប្រើ SQL ពេលគ្មាន database
         }
 
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
         foreach (['customers', 'users'] as $node) {
             try {
                 $rows = $database->getReference($node)->getValue();
@@ -70,7 +110,7 @@ $resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
                         }
                         $rowEmail = strtolower(trim((string) ($row['email'] ?? '')));
                         $rowId = (string) ($row['id'] ?? $key);
-                        if ($rowEmail === $email || ($userId !== null && $rowId === (string) $userId)) {
+                        if (($email !== '' && $rowEmail === $email) || ($userId !== null && $rowId === (string) $userId)) {
                             $row['id'] = $row['id'] ?? $key;
                             $row['role'] = $isStrictAdminEmail($rowEmail) ? 'admin' : 'user';
                             return (object) $row;
@@ -96,7 +136,6 @@ $resolveCurrentUser = function (Database $database) use ($isStrictAdminEmail) {
     return null;
 };
 
-// Test Firebase Realtime Database Connection (/test-firebase)
 Route::get('/test-firebase', function (Database $database) {
     $database->getReference('test_connection')->set([
         'status'  => 'connected',
@@ -112,7 +151,6 @@ Route::get('/test-firebase', function (Database $database) {
     ]);
 });
 
-// Helper normalize image URL
 $normalizeProductImage = function (?string $rawImage): string {
     $img = trim((string) ($rawImage ?? ''));
     if ($img === '') {
@@ -129,7 +167,6 @@ $normalizeProductImage = function (?string $rawImage): string {
     return $img;
 };
 
-// Helper ទាញផលិតផលពី Firebase Realtime Database សម្រាប់បង្ហាញលើ Shop / Home / Admin
 $getFirebaseProductsList = function (Database $database) use ($normalizeProductImage): array {
     $rawProducts = $database->getReference('products')->getValue() ?? [];
     if (!is_array($rawProducts)) {
@@ -197,7 +234,6 @@ $getFirebaseShopProducts = function (Database $database) use ($getFirebaseProduc
     ];
 };
 
-// Helper ទាញ Orders ពី Firebase Realtime Database
 $getFirebaseOrdersList = function (Database $database): array {
     $rawOrders = $database->getReference('orders')->getValue() ?? [];
     if (!is_array($rawOrders)) {
@@ -231,8 +267,17 @@ $getFirebaseOrdersList = function (Database $database): array {
     return array_reverse($items);
 };
 
+<<<<<<< HEAD
 // Helper ទាញ Customers / Users ពី Firebase Realtime Database
 $getFirebaseCustomersList = function (Database $database) use ($isStrictAdminEmail): array {
+=======
+<<<<<<< HEAD
+$getFirebaseCustomersList = function (Database $database): array {
+=======
+// Helper ទាញ Customers / Users ពី Firebase Realtime Database
+$getFirebaseCustomersList = function (Database $database) use ($isStrictAdminEmail): array {
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
     $fbCustomers = $database->getReference('customers')->getValue();
     $fbUsers = $database->getReference('users')->getValue();
 
@@ -261,7 +306,14 @@ $getFirebaseCustomersList = function (Database $database) use ($isStrictAdminEma
     return array_reverse($items);
 };
 
+<<<<<<< HEAD
 // Helper function សម្រាប់ផ្ទៀងផ្ទាត់ Admin Login (តែ admin@gmail.com + 123456789 ប៉ុណ្ណោះ)
+=======
+<<<<<<< HEAD
+=======
+// Helper function សម្រាប់ផ្ទៀងផ្ទាត់ Admin Login (តែ admin@gmail.com + 123456789 ប៉ុណ្ណោះ)
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
 $handleAdminLogin = function (string $email, string $password, Database $database): bool {
     $normalizedEmail = strtolower(trim($email));
 
@@ -297,6 +349,9 @@ $handleAdminLogin = function (string $email, string $password, Database $databas
         }
     }
 
+<<<<<<< HEAD
+    return false;
+=======
     try {
         if (Schema::hasTable('users')) {
             User::where('email', '!=', STRICT_ADMIN_EMAIL)->where('role', 'admin')->update(['role' => 'user']);
@@ -322,6 +377,10 @@ $handleAdminLogin = function (string $email, string $password, Database $databas
     ]);
 
     return true;
+<<<<<<< HEAD
+=======
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
 };
 
 // ==========================================
@@ -378,7 +437,14 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
         return redirect()->route('admin.dashboard');
     }
 
+<<<<<<< HEAD
     // ពិនិត្យក្នុង Firebase node 'customers' / 'users' (កំណត់ជា 'user' ជានិច្ច)
+=======
+<<<<<<< HEAD
+=======
+    // ពិនិត្យក្នុង Firebase node 'customers' / 'users' (កំណត់ជា 'user' ជានិច្ច)
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
     $fbUsers = $database->getReference('customers')->getValue();
     if (!is_array($fbUsers) || empty($fbUsers)) {
         $fbUsers = $database->getReference('users')->getValue() ?? [];
@@ -413,6 +479,11 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
         }
     }
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> temp-fix
     // ពិនិត្យក្នុង SQL users (កំណត់ជា 'user' ជានិច្ច ក្រៅពី admin@gmail.com)
     try {
         if (Schema::hasTable('users')) {
@@ -439,6 +510,7 @@ Route::post('/login', function (Request $request, Database $database) use ($hand
         // មិនប្រើ SQL ពេលគ្មាន database
     }
 
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
     return back()->withErrors([
         'email' => 'Invalid email or password.',
     ])->withInput($request->only('email'));
@@ -484,7 +556,6 @@ Route::post('/signup', function (Request $request, Database $database) use ($isS
     $assignedRole = 'user';
     $hashedPassword = Hash::make($validated['password']);
 
-    // ពិនិត្យ email ជាន់គ្នាក្នុង Firebase customers / users
     foreach (['customers', 'users'] as $node) {
         $existingFb = $database->getReference($node)->getValue() ?? [];
         if (is_array($existingFb)) {
@@ -731,7 +802,6 @@ Route::post('/checkout', function (Request $request, Database $database) use ($i
 
     $updatedProducts = [];
 
-    // 1. កាត់ stock ក្នុង Firebase node 'products'
     $rawProducts = $database->getReference('products')->getValue() ?? [];
     if (is_array($rawProducts)) {
         $deductFirebaseStock = function (string $itemName, $rawId, int $qty) use (&$rawProducts, $database, &$updatedProducts) {
@@ -807,7 +877,6 @@ Route::post('/checkout', function (Request $request, Database $database) use ($i
         }
     }
 
-    // 2. រក្សាទុក Order ទៅ Firebase node 'orders'
     $orderRef = $database->getReference('orders')->push();
     $orderKey = $orderRef->getKey();
     $orderCode = 'ORD' . str_pad((string) rand(1000, 9999), 4, '0', STR_PAD_LEFT);
@@ -864,6 +933,14 @@ Route::prefix('admin')->name('admin.')->group(function () use (
     $getFirebaseCustomersList,
     $resolveCurrentUser
 ) {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    $ensureAdmin = function () {
+        if (!session('admin_logged_in') || session('user_role') !== 'admin') {
+            return redirect()->route('login')->with('error', 'សូម Login ជា Admin ជាមុនសិន!');
+=======
+>>>>>>> temp-fix
     $denyIfNotAdmin = function () use ($isAdminLoggedIn) {
         if (!$isAdminLoggedIn()) {
             return redirect()->route('login')->with('error', 'សូម Login ជា Admin (admin@gmail.com) ជាមុនសិន!');
@@ -874,14 +951,34 @@ Route::prefix('admin')->name('admin.')->group(function () use (
     Route::get('/dashboard', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
+<<<<<<< HEAD
+=======
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+        }
+        return null;
+    };
+
+    Route::get('/dashboard', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList, $getFirebaseCustomersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+>>>>>>> temp-fix
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
         $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
+        $customers = collect($getFirebaseCustomersList($database))->map(fn ($c) => (object) $c);
 
-        return view('dashboard', compact('products', 'orders'));
+        return view('dashboard', compact('products', 'orders', 'customers'));
     })->name('dashboard');
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    Route::get('/products', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+=======
+>>>>>>> temp-fix
     Route::get('/preview-user-view', function (Database $database) use ($denyIfNotAdmin, $getFirebaseShopProducts, $resolveCurrentUser) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
@@ -1005,6 +1102,10 @@ Route::prefix('admin')->name('admin.')->group(function () use (
     Route::get('/products', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
+<<<<<<< HEAD
+=======
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
@@ -1013,9 +1114,21 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.products', compact('products', 'orders'));
     })->name('products');
 
+<<<<<<< HEAD
     Route::get('/products/create', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
+=======
+<<<<<<< HEAD
+    Route::get('/products/create', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+=======
+    Route::get('/products/create', function (Database $database) use ($denyIfNotAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
         }
 
         $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
@@ -1024,9 +1137,21 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return view('admin.add-product', compact('products', 'orders'));
     })->name('products.create');
 
+<<<<<<< HEAD
     Route::post('/products/store', function (Request $request, Database $database) use ($denyIfNotAdmin) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
+=======
+<<<<<<< HEAD
+    Route::post('/products/store', function (Request $request, Database $database) use ($ensureAdmin) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+=======
+    Route::post('/products/store', function (Request $request, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
         }
 
         $validated = $request->validate([
@@ -1075,6 +1200,14 @@ Route::prefix('admin')->name('admin.')->group(function () use (
         return redirect()->route('admin.products')->with('success', 'Product added to Firebase and synced to Shop!');
     })->name('products.store');
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    Route::put('/products/{id}', function (Request $request, string $id, Database $database) use ($ensureAdmin) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+=======
+>>>>>>> temp-fix
     Route::get('/orders', function (Database $database) use ($denyIfNotAdmin, $getFirebaseOrdersList) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
@@ -1193,6 +1326,7 @@ Route::prefix('admin')->name('admin.')->group(function () use (
 
         if (!$targetKey) {
             abort(404, 'Product not found in Firebase.');
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
         }
 
         $validated = $request->validate([
@@ -1210,23 +1344,18 @@ Route::prefix('admin')->name('admin.')->group(function () use (
 
         $stock = max(0, (int) $validated['stock']);
         $requestedStatus = strtolower((string) ($validated['status'] ?? 'active'));
-
-        if ($requestedStatus === 'active' && $stock <= 0) {
-            $stock = 1;
-        }
         if ($requestedStatus === 'out_of_stock') {
             $stock = 0;
+        } elseif ($stock <= 0) {
+            $stock = 1;
         }
-
         $finalStatus = $stock > 0 ? 'active' : 'out_of_stock';
-        $name = trim($validated['name']);
 
-        $updatedPayload = [
-            'id'             => $existing['id'] ?? $targetKey,
-            'name'           => $name,
+        $updatePayload = [
+            'name'           => trim($validated['name']),
             'category'       => strtolower(trim($validated['category'])),
             'price'          => (float) $validated['price'],
-            'old_price'      => isset($validated['old_price']) && $validated['old_price'] !== null ? (float) $validated['old_price'] : null,
+            'old_price'      => ($validated['old_price'] ?? '') !== '' && $validated['old_price'] !== null ? (float) $validated['old_price'] : null,
             'badge'          => ($validated['badge'] ?? '') !== '' ? $validated['badge'] : null,
             'stock'          => $stock,
             'status'         => $finalStatus,
@@ -1236,40 +1365,122 @@ Route::prefix('admin')->name('admin.')->group(function () use (
             'updated_at'     => now()->toDateTimeString(),
         ];
 
-        $database->getReference("products/{$targetKey}")->update($updatedPayload);
+        $database->getReference("products/{$id}")->update($updatePayload);
 
-        return redirect()
-            ->route('admin.products')
-            ->with('success', "Updated #{$targetKey} ({$name}) — " . ($finalStatus === 'active' ? "In Stock ({$stock})" : "Out of Stock"));
+        return redirect()->route('admin.products')->with('success', 'Product updated in Firebase!');
     })->name('products.update');
 
+<<<<<<< HEAD
     Route::delete('/products/{id}', function ($id, Database $database) use ($denyIfNotAdmin) {
         if ($resp = $denyIfNotAdmin()) {
             return $resp;
+=======
+<<<<<<< HEAD
+    Route::delete('/products/{id}', function (string $id, Database $database) use ($ensureAdmin) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+=======
+    Route::delete('/products/{id}', function ($id, Database $database) use ($denyIfNotAdmin) {
+        if ($resp = $denyIfNotAdmin()) {
+            return $resp;
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix
         }
 
-        $rawProducts = $database->getReference('products')->getValue() ?? [];
-        $targetKey = null;
+        $database->getReference("products/{$id}")->remove();
 
-        if (is_array($rawProducts)) {
-            if (isset($rawProducts[$id])) {
-                $targetKey = $id;
-            } else {
-                foreach ($rawProducts as $key => $item) {
-                    if (is_array($item) && (string) ($item['id'] ?? '') === (string) $id) {
-                        $targetKey = $key;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (!$targetKey) {
-            abort(404, 'Product not found in Firebase.');
-        }
-
-        $database->getReference("products/{$targetKey}")->remove();
-
-        return redirect()->route('admin.products')->with('success', 'Product deleted from Firebase successfully!');
+        return redirect()->route('admin.products')->with('success', 'Product deleted from Firebase!');
     })->name('products.destroy');
+<<<<<<< HEAD
 });
+=======
+<<<<<<< HEAD
+
+    Route::get('/orders', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+        }
+
+        $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
+        $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
+
+        if (view()->exists('admin.orders')) {
+            return view('admin.orders', compact('products', 'orders'));
+        }
+
+        return response()->json([
+            'status' => true,
+            'orders' => $orders,
+        ]);
+    })->name('orders');
+
+    Route::patch('/orders/{id}/status', function (Request $request, string $id, Database $database) use ($ensureAdmin) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:Pending,Processing,Shipped,Delivered'],
+        ]);
+
+        $database->getReference("orders/{$id}")->update([
+            'status'     => $validated['status'],
+            'updated_at' => now()->toDateTimeString(),
+        ]);
+
+        return redirect()->route('admin.orders')->with('success', 'Order status updated to ' . $validated['status'] . '!');
+    })->name('orders.status');
+
+    Route::get('/customers', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList, $getFirebaseCustomersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+        }
+
+        $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
+        $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
+        $customers = collect($getFirebaseCustomersList($database))->map(fn ($c) => (object) $c);
+
+        if (view()->exists('admin.customers')) {
+            return view('admin.customers', compact('products', 'orders', 'customers'));
+        }
+
+        return response()->json([
+            'status'    => true,
+            'customers' => $customers,
+        ]);
+    })->name('customers');
+
+    Route::get('/analytics', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+        }
+
+        $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
+        $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
+
+        if (view()->exists('admin.analytics')) {
+            return view('admin.analytics', compact('products', 'orders'));
+        }
+
+        return redirect()->route('admin.dashboard');
+    })->name('analytics');
+
+    Route::get('/settings', function (Database $database) use ($ensureAdmin, $getFirebaseProductsList, $getFirebaseOrdersList) {
+        if ($redirect = $ensureAdmin()) {
+            return $redirect;
+        }
+
+        $products = collect($getFirebaseProductsList($database))->map(fn ($p) => (object) $p);
+        $orders = collect($getFirebaseOrdersList($database))->map(fn ($o) => (object) $o);
+
+        if (view()->exists('admin.settings')) {
+            return view('admin.settings', compact('products', 'orders'));
+        }
+
+        return redirect()->route('admin.dashboard');
+    })->name('settings');
+});
+=======
+});
+>>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
+>>>>>>> temp-fix

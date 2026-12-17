@@ -55,10 +55,9 @@
             ? '$' . number_format($dbOrdersTotalRevenue + 52480, 0)
             : '$52,480';
 
-<<<<<<< HEAD
         $recentDbOrders = $ordersCollection->take(4);
         $topProducts = $productsCollection->take(4);
-=======
+
         $recentDbOrders = (\Illuminate\Support\Facades\Schema::hasTable('orders') && class_exists(\App\Models\Order::class))
             ? \App\Models\Order::orderByDesc('id')->take(4)->get()
             : collect();
@@ -110,10 +109,7 @@
                 'bar_class' => $def['bar_class'],
             ];
         }
-<<<<<<< HEAD
-=======
->>>>>>> c6f2d6d (Update customers list, shop categories on dashboard, and account avatar redirect)
->>>>>>> temp-fix
+
     @endphp
 
     <!-- Mobile Sidebar Backdrop -->
